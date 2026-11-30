@@ -1,0 +1,15 @@
+// Cloudflare Workers (static assets): solo archivos estáticos, sin código de servidor.
+// - not_found_handling "single-page-application": cualquier ruta de Angular (/ventas, /pos…)
+//   recibe index.html, así recargar la página no da 404. Reemplaza al antiguo _redirects,
+//   que en Workers se detecta como bucle infinito.
+// - Las cabeceras de seguridad (CSP, HSTS…) siguen en public/_headers.
+// - La URL de la API la escribe `npm run build:cloudflare` a partir de la variable de BUILD API_URL.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "intelecto-frontend",
+  "compatibility_date": "2026-11-16",
+  "assets": {
+    "directory": "./dist/intelecto-frontend/browser",
+    "not_found_handling": "single-page-application"
+  }
+}

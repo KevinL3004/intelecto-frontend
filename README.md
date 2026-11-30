@@ -26,17 +26,20 @@ Las clases base están en `src/styles.css`:
 - Color de acento: `tailwind.config.js` → `accent`.
 - Nuevo mantenimiento: copiar `features/admin/colegios` y agregar la ruta en `app.routes.ts` y en `layout/menu.ts`.
 
-## Producción (Cloudflare Pages)
-Guía completa: `DESPLIEGUE.md` del backend. Resumen:
+## Producción (Cloudflare Workers, solo archivos estáticos)
+Guía completa: `DESPLIEGUE.md` del backend. Resumen (Settings → Build):
 
 | Campo | Valor |
 |---|---|
 | Build command | `npm run build:cloudflare` |
-| Output | `dist/intelecto-frontend/browser` |
-| Variables | `API_URL=https://<api>.onrender.com` · `NODE_VERSION=22.23.5` |
+| Deploy command | `npx wrangler deploy` (usa `wrangler.jsonc`) |
+| **Build** variables | `API_URL=https://<api>.onrender.com` · `NODE_VERSION=22.23.5` |
 
 `build:cloudflare` escribe `API_URL` en `environment.prod.ts` **y** en la CSP de
-`public/_headers` (`connect-src`), así nunca quedan distintas. `_redirects` trae la regla SPA.
+`public/_headers` (`connect-src`), así nunca quedan distintas. Las rutas de Angular (recargar
+`/ventas`) las resuelve `not_found_handling: "single-page-application"` en `wrangler.jsonc`
+(en Workers no se usa `_redirects`: lo detecta como bucle infinito). Las variables van en
+**Build variables**, no en "Runtime variables": un sitio estático no tiene ejecución.
 
 ## Seguridad
 - Sesión en `sessionStorage` (termina al cerrar la pestaña); "Salir" revoca la sesión en el servidor.
