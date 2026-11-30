@@ -41,6 +41,8 @@ interface Linea {
   libroId: number;
   titulo: string;
   cantidad: number;
+  /** Se lo lleva ahora (true) o queda reservado para recoger después (false). */
+  ahora: boolean;
 }
 interface Bloque {
   /** Identificador local (para el @for); no va al backend. */
@@ -469,6 +471,17 @@ interface PagoForm {
                           @if (errorDe(i, l.libroId); as e) {
                             <span class="text-rose-600 dark:text-rose-400">{{ e }}</span>
                           }
+                          @if (conExistencia(i, l.libroId)) {
+                            <label class="mt-0.5 flex items-center gap-1 whitespace-nowrap">
+                              <input
+                                type="checkbox"
+                                [attr.aria-label]="'Se lleva ahora: ' + l.titulo"
+                                [ngModel]="l.ahora"
+                                (ngModelChange)="entregaLibro(i, j, $event)"
+                              />
+                              Se lleva ahora
+                            </label>
+                          }
                         </td>
                         <td>
                           <button
@@ -518,9 +531,10 @@ interface PagoForm {
             <input
               type="checkbox"
               [ngModel]="entregarAhora()"
-              (ngModelChange)="entregarAhora.set($event); cotizar()"
+              (ngModelChange)="entregarTodo($event)"
             />
-            El cliente se lleva ahora los libros que hay en existencia (si no, quedan reservados)
+            Se lleva ahora todos los libros en existencia (o elija libro por libro en "Se lleva
+            ahora"; los demás quedan reservados para recoger)
           </label>
         </div>
 
@@ -1179,6 +1193,7 @@ export class PosComponent implements OnInit, OnDestroy {
                     libroId: l.libroId,
                     titulo: l.titulo,
                     cantidad: l.cantidad,
+                    ahora: this.entregarAhora(),
                   }))
                 : b.lineas,
             },
@@ -1197,10 +1212,35 @@ export class PosComponent implements OnInit, OnDestroy {
   agregar(i: number, libroId: number | null) {
     const f = this.precios().find((x) => x.libroId === libroId);
     if (!f) return;
-    this.lineasDe(i, (ls) => [...ls, { libroId: f.libroId, titulo: f.titulo, cantidad: 1 }]);
+    this.lineasDe(i, (ls) => [
+      ...ls,
+      { libroId: f.libroId, titulo: f.titulo, cantidad: 1, ahora: this.entregarAhora() },
+    ]);
   }
   quitar(i: number, j: number) {
     this.lineasDe(i, (ls) => ls.filter((_, k) => k !== j));
+  }
+  /** Libro con existencia en este colegio (se puede entregar ya o reservar). */
+  conExistencia(i: number, libroId: number) {
+    return this.planDe(i, libroId).some(
+      (p) => p.estado === 'ENTREGADO' || p.estado === 'RESERVADO',
+    );
+  }
+  entregaLibro(i: number, j: number, ahora: boolean) {
+    this.bloques.update((bs) =>
+      bs.map((b, k) =>
+        k !== i ? b : { ...b, lineas: b.lineas.map((l, m) => (m === j ? { ...l, ahora } : l)) },
+      ),
+    );
+    this.cotizar();
+  }
+  /** Atajo: marca o desmarca "se lleva ahora" en todos los libros. */
+  entregarTodo(ahora: boolean) {
+    this.entregarAhora.set(ahora);
+    this.bloques.update((bs) =>
+      bs.map((b) => ({ ...b, lineas: b.lineas.map((l) => ({ ...l, ahora })) })),
+    );
+    this.cotizar();
   }
   cambiarCantidad(i: number, j: number, v: number) {
     const n = Math.min(99, Math.max(1, Math.floor(Number(v) || 1)));
@@ -1299,7 +1339,11 @@ export class PosComponent implements OnInit, OnDestroy {
         ...(recargo.has(p.metodoPagoId) ? { recargoPct: recargo.get(p.metodoPagoId) } : {}),
       }));
     const lineas = (b: Bloque) =>
-      b.lineas.map((l) => ({ libroId: l.libroId, cantidad: l.cantidad }));
+      b.lineas.map((l) => ({
+        libroId: l.libroId,
+        cantidad: l.cantidad,
+        entregarAhora: l.ahora,
+      }));
     const base = {
       entregarAhora: this.entregarAhora(),
       ...(this.becaId() ? { becaId: this.becaId()! } : {}),

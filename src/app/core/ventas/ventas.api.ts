@@ -212,12 +212,12 @@ export interface AlumnoVentaInput {
   gradoId?: number;
   comboId?: number;
   licencia?: string;
-  lineas: { libroId: number; cantidad: number }[];
+  lineas: { libroId: number; cantidad: number; entregarAhora?: boolean }[];
 }
 export interface VentaInput {
   colegioId?: number;
   comboId?: number;
-  lineas?: { libroId: number; cantidad: number }[];
+  lineas?: { libroId: number; cantidad: number; entregarAhora?: boolean }[];
   alumnos?: AlumnoVentaInput[];
   entregarAhora?: boolean;
   becaId?: number;
