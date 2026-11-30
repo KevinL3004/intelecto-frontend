@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { Paginated } from '../http/api-error';
+import type { Beca } from '../ventas/ventas.api';
 import { Rol } from '../auth/auth.models';
 
 export interface Persona {
@@ -12,6 +13,7 @@ export interface Persona {
   dpi: string | null;
   telefono: string | null;
   correo: string | null;
+  direccion: string | null;
   activo: boolean;
 }
 export type PersonaForm = {
@@ -21,6 +23,7 @@ export type PersonaForm = {
   dpi?: string;
   telefono?: string;
   correo?: string;
+  direccion?: string;
 };
 
 export interface Parametro {
@@ -70,6 +73,25 @@ export class AdminApi {
   editarPersona(id: number, dto: Partial<PersonaForm>) {
     return this.http.patch<Persona>(`${this.api}/personas/${id}`, dto);
   }
+  /** Celular, correo o dirección (cualquier rol; nunca nombre ni NIT). */
+  contactoPersona(
+    id: number,
+    dto: { telefono?: string | null; correo?: string | null; direccion?: string | null },
+  ) {
+    return this.http.patch<Persona>(`${this.api}/personas/${id}/contacto`, dto);
+  }
+
+  // Becas (catálogo del Administrador)
+  becas(todas = true) {
+    return this.http.get<Beca[]>(`${this.api}/becas`, { params: { todas: String(todas) } });
+  }
+  crearBeca(dto: { nombre: string; porcentaje: string }) {
+    return this.http.post<Beca>(`${this.api}/becas`, dto);
+  }
+  editarBeca(id: number, dto: Partial<{ nombre: string; porcentaje: string; activo: boolean }>) {
+    return this.http.patch<Beca>(`${this.api}/becas/${id}`, dto);
+  }
+
   eliminarPersona(id: number) {
     return this.http.delete<{ resultado: 'ELIMINADO' | 'DESACTIVADO' }>(
       `${this.api}/personas/${id}`,

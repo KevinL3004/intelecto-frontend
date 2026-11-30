@@ -12,6 +12,9 @@ import { QuetzalPipe } from '../../../shared/quetzal.pipe';
 const PARENTESCO: Record<string, string> = {
   PADRE: 'Padre',
   MADRE: 'Madre',
+  ABUELO: 'Abuelo',
+  ABUELA: 'Abuela',
+  TUTOR_LEGAL: 'Tutor legal',
   ENCARGADO: 'Encargado',
   OTRO: 'Otro',
 };

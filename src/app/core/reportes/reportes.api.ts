@@ -88,6 +88,7 @@ export interface Analisis {
     alumnos: number;
     recargos: string;
     descuentos: string;
+    becas: string;
     anuladas: number;
     montoAnulado: string;
   };

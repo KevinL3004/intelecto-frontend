@@ -7,6 +7,7 @@ import {
   signal,
   ChangeDetectionStrategy,
 } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
@@ -16,12 +17,13 @@ import { Empresa, ESTADO_LINEA, Venta, VentasApi } from '../../core/ventas/venta
 import { ComprobanteComponent } from './comprobante.component';
 import { EnvioCorreoComponent } from './envio-correo.component';
 
-const LICENCIA = /^[A-Za-z0-9][A-Za-z0-9._-]{2,59}$/;
+/** Igual que el backend: solo dígitos, hasta 12, no todo ceros. */
+const LICENCIA = /^(?=\d*[1-9])\d{1,12}$/;
 
 /** Detalle de venta: comprobante, entrega de reservados (CU-10) y anulación (CU-15). */
 @Component({
   selector: 'app-venta-detalle',
-  imports: [FormsModule, RouterLink, ComprobanteComponent, EnvioCorreoComponent],
+  imports: [FormsModule, RouterLink, DatePipe, ComprobanteComponent, EnvioCorreoComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden">
@@ -106,14 +108,44 @@ const LICENCIA = /^[A-Za-z0-9][A-Za-z0-9._-]{2,59}$/;
               }
             </tbody>
           </table>
+          <fieldset class="mt-3 space-y-2 text-sm">
+            <legend class="label">¿Cómo se entrega?</legend>
+            <div class="flex flex-wrap gap-4">
+              <label class="flex items-center gap-2">
+                <input type="radio" name="modalidad" value="COLEGIO" [(ngModel)]="modalidad" />
+                Se entrega en el colegio
+              </label>
+              <label class="flex items-center gap-2">
+                <input type="radio" name="modalidad" value="DOMICILIO" [(ngModel)]="modalidad" />
+                Envío a domicilio
+              </label>
+            </div>
+            @if (modalidad === 'DOMICILIO') {
+              <div class="grid gap-2 sm:grid-cols-3">
+                <div class="sm:col-span-2">
+                  <label class="label" for="dir">Dirección de entrega</label>
+                  <input id="dir" class="input" maxlength="250" [(ngModel)]="direccion" />
+                  @if (!v.clienteDireccion) {
+                    <p class="muted text-xs">Quedará guardada en los datos del cliente.</p>
+                  }
+                </div>
+                <div>
+                  <label class="label" for="guia">Guía o referencia (opcional)</label>
+                  <input id="guia" class="input" maxlength="60" [(ngModel)]="referenciaEnvio" />
+                </div>
+              </div>
+            }
+          </fieldset>
           <div class="mt-2 flex justify-end gap-2">
             <button class="btn-secondary btn-sm" (click)="todo()">Todo</button>
             <button
               class="btn-primary btn-sm"
-              [disabled]="!hayEntrega() || procesando()"
+              [disabled]="
+                !hayEntrega() || procesando() || (modalidad === 'DOMICILIO' && !direccion.trim())
+              "
               (click)="entregar()"
             >
-              Registrar entrega
+              {{ modalidad === 'DOMICILIO' ? 'Registrar envío' : 'Registrar entrega' }}
             </button>
           </div>
         </div>
@@ -150,8 +182,9 @@ const LICENCIA = /^[A-Za-z0-9][A-Za-z0-9._-]{2,59}$/;
                   </span>
                   @if (editandoLicencia() === a.id) {
                     <input
-                      class="input w-48 font-mono uppercase"
-                      maxlength="60"
+                      class="input w-48 font-mono"
+                      maxlength="12"
+                      inputmode="numeric"
                       aria-label="Licencia"
                       [(ngModel)]="licencia"
                     />
@@ -177,6 +210,18 @@ const LICENCIA = /^[A-Za-z0-9][A-Za-z0-9._-]{2,59}$/;
               }
             </div>
           }
+          @if (v.envios?.length) {
+            <div class="card space-y-1 text-sm">
+              <p class="font-medium">Envíos a domicilio</p>
+              @for (e of v.envios; track $index) {
+                <p>
+                  {{ e.fecha | date: 'dd/MM/yyyy HH:mm' }} · {{ e.libros }} libro(s) ·
+                  {{ e.direccion }}{{ e.referencia ? ' · Guía ' + e.referencia : '' }}
+                  <span class="muted">({{ e.usuario }})</span>
+                </p>
+              }
+            </div>
+          }
           <div class="card">
             <app-envio-correo [venta]="v" (actualizada)="venta.set($event)" />
           </div>
@@ -199,6 +244,9 @@ export class VentaDetalleComponent implements OnInit {
   readonly aEntregar = signal<Record<number, number>>({});
   motivo = '';
   devuelveLibros = true;
+  modalidad: 'COLEGIO' | 'DOMICILIO' = 'COLEGIO';
+  direccion = '';
+  referenciaEnvio = '';
 
   readonly puedeAnular = computed(
     () => this.auth.tieneRol('ADMIN', 'CONTADOR') && this.venta()?.estadoPago === 'PAGADA',
@@ -226,6 +274,7 @@ export class VentaDetalleComponent implements OnInit {
         this.venta.set(venta);
         this.empresa.set(empresa);
         this.aEntregar.set({});
+        this.direccion = venta.clienteDireccion ?? '';
       },
       error: (e) => this.toast.error(mensajeError(e)),
     });
@@ -244,7 +293,7 @@ export class VentaDetalleComponent implements OnInit {
   }
   guardarLicencia(ventaAlumnoId: number) {
     this.procesando.set(true);
-    const l = this.licencia.trim().toUpperCase();
+    const l = this.licencia.replace(/\s/g, '');
     this.api.editarLicencia(Number(this.id()), ventaAlumnoId, l || null).subscribe({
       next: (v) => {
         this.procesando.set(false);
@@ -278,12 +327,24 @@ export class VentaDetalleComponent implements OnInit {
       .filter(([, q]) => q > 0)
       .map(([id, cantidad]) => ({ detalleId: Number(id), cantidad }));
     this.procesando.set(true);
-    this.api.entregar(Number(this.id()), lineas).subscribe({
+    const envio =
+      this.modalidad === 'DOMICILIO'
+        ? {
+            modalidad: 'DOMICILIO' as const,
+            direccion: this.direccion.trim(),
+            ...(this.referenciaEnvio.trim()
+              ? { referenciaEnvio: this.referenciaEnvio.trim() }
+              : {}),
+          }
+        : undefined;
+    this.api.entregar(Number(this.id()), lineas, envio).subscribe({
       next: (v) => {
         this.procesando.set(false);
         this.venta.set(v);
         this.aEntregar.set({});
-        this.toast.ok('Entrega registrada');
+        this.toast.ok(envio ? 'Envío a domicilio registrado' : 'Entrega registrada');
+        this.modalidad = 'COLEGIO';
+        this.referenciaEnvio = '';
       },
       error: (e) => {
         this.procesando.set(false);
@@ -306,7 +367,7 @@ export class VentaDetalleComponent implements OnInit {
           this.venta.set(r.venta);
           const extra =
             r.reembolsoOtrosMedios !== '0.00'
-              ? ` Devuelva Q${r.reembolsoOtrosMedios} por tarjeta/transferencia fuera del sistema.`
+              ? ` Devuelva Q${r.reembolsoOtrosMedios} por tarjeta, transferencia o depósito fuera del sistema.`
               : '';
           this.toast.ok(`Venta anulada. Reembolso en efectivo: Q${r.reembolsoEfectivo}.${extra}`);
         },

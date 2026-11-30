@@ -168,8 +168,11 @@ const NIVEL = {
           <p class="text-2xl font-semibold">{{ q(a.kpis.recargos) }}</p>
         </div>
         <div class="card">
-          <p class="muted text-sm">Descuentos por combos</p>
+          <p class="muted text-sm">Descuentos (combos y becas)</p>
           <p class="text-2xl font-semibold">{{ q(a.kpis.descuentos) }}</p>
+          @if (a.kpis.becas !== '0.00') {
+            <p class="muted text-xs">de ellos, becas: {{ q(a.kpis.becas) }}</p>
+          }
         </div>
         <div class="card">
           <p class="muted text-sm">Anulaciones</p>

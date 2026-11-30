@@ -103,7 +103,7 @@ import { ActaComponent } from '../turnos/acta.component';
           </div>
         </div>
         <div class="card lg:col-span-2">
-          <p class="mb-2 font-medium">Revise tarjetas y transferencias</p>
+          <p class="mb-2 font-medium">Revise tarjetas, transferencias y depósitos</p>
           @if (acta(); as a) {
             @for (pg of a.pagos; track pg.id) {
               <div
@@ -116,13 +116,16 @@ import { ActaComponent } from '../turnos/acta.component';
                 <span class="money">Q{{ pg.montoTotal }}</span>
               </div>
             } @empty {
-              <p class="muted text-sm">Sin pagos con tarjeta ni transferencia.</p>
+              <p class="muted text-sm">Sin pagos con tarjeta, transferencia ni depósito.</p>
             }
             <div class="mt-2 flex justify-between text-sm font-medium">
               <span>Tarjeta</span><span class="money">Q{{ a.resumen.tarjeta }}</span>
             </div>
             <div class="flex justify-between text-sm font-medium">
               <span>Transferencia</span><span class="money">Q{{ a.resumen.transferencia }}</span>
+            </div>
+            <div class="flex justify-between text-sm font-medium">
+              <span>Depósito</span><span class="money">Q{{ a.resumen.deposito }}</span>
             </div>
           }
         </div>

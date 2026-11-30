@@ -54,7 +54,7 @@ import { AdminApi, Persona, PersonaForm } from '../../../core/admin/admin.api';
           }
         </div>
         <div>
-          <label class="label" for="telefono">Teléfono (opcional)</label>
+          <label class="label" for="telefono">Celular (obligatorio para venderle)</label>
           <input id="telefono" class="input" inputmode="tel" formControlName="telefono" />
           @if (form.controls.telefono.invalid) {
             <p class="field-error">8 a 20 dígitos</p>
@@ -66,6 +66,10 @@ import { AdminApi, Persona, PersonaForm } from '../../../core/admin/admin.api';
           @if (form.controls.correo.invalid) {
             <p class="field-error">Correo inválido</p>
           }
+        </div>
+        <div class="sm:col-span-3">
+          <label class="label" for="direccion">Dirección (opcional: envíos a domicilio)</label>
+          <input id="direccion" class="input" maxlength="250" formControlName="direccion" />
         </div>
         <div class="flex justify-end gap-2 sm:col-span-3">
           <button type="button" class="btn-secondary" (click)="panel.set(false)">Cancelar</button>
@@ -166,6 +170,7 @@ export class PersonasComponent implements OnInit {
     dpi: ['', [Validators.pattern(/^\d{13}$/)]],
     telefono: ['', [Validators.pattern(/^[\d+\s-]{8,20}$/)]],
     correo: ['', [Validators.email, Validators.maxLength(120)]],
+    direccion: ['', [Validators.maxLength(250)]],
   });
 
   paginas() {
@@ -215,6 +220,7 @@ export class PersonasComponent implements OnInit {
       dpi: p.dpi ?? '',
       telefono: p.telefono ?? '',
       correo: p.correo ?? '',
+      direccion: p.direccion ?? '',
     });
     this.panel.set(true);
   }
@@ -230,6 +236,7 @@ export class PersonasComponent implements OnInit {
       dpi: v.dpi.trim(),
       telefono: v.telefono.trim(),
       correo: v.correo.trim(),
+      direccion: v.direccion.trim(),
     };
     const actual = this.editando();
     this.guardando.set(true);

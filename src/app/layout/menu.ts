@@ -114,6 +114,7 @@ export const MENU: MenuGrupo[] = [
         ruta: '/admin/metodos-pago',
         roles: ['ADMIN', 'CONTADOR', 'CAJERO'],
       },
+      { label: 'Becas', ruta: '/admin/becas', roles: ['ADMIN', 'CONTADOR'] },
       { label: 'Configuración', ruta: '/admin/configuracion', roles: ['ADMIN'] },
     ],
   },

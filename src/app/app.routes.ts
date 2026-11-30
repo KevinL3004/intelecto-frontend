@@ -71,6 +71,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'admin/becas',
+        canActivate: [roleGuard('ADMIN', 'CONTADOR')],
+        loadComponent: () =>
+          import('./features/admin/becas/becas.component').then((m) => m.BecasComponent),
+      },
+      {
         path: 'pos',
         canActivate: [roleGuard('ADMIN', 'CONTADOR', 'CAJERO')],
         loadComponent: () => import('./features/pos/pos.component').then((m) => m.PosComponent),

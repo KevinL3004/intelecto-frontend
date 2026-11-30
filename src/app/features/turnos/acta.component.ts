@@ -105,6 +105,10 @@ import { Acta, ESTADO_TURNO } from '../../core/ventas/ventas.api';
               <dd class="money">Q{{ a.resumen.transferencia }}</dd>
             </div>
             <div class="flex justify-between">
+              <dt>Depósito</dt>
+              <dd class="money">Q{{ a.resumen.deposito }}</dd>
+            </div>
+            <div class="flex justify-between">
               <dt>Ventas del turno</dt>
               <dd>{{ a.resumen.ventas }}</dd>
             </div>
@@ -114,7 +118,7 @@ import { Acta, ESTADO_TURNO } from '../../core/ventas/ventas.api';
 
       @if (a.pagos.length) {
         <div class="overflow-x-auto">
-          <p class="label">Pagos con tarjeta y transferencia</p>
+          <p class="label">Pagos con tarjeta, transferencia y depósito</p>
           <table class="table">
             <thead>
               <tr>

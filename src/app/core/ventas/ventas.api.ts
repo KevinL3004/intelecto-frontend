@@ -72,6 +72,7 @@ export interface Acta {
     efectivoVentas: string | null;
     tarjeta: string;
     transferencia: string;
+    deposito: string;
     retiros: string;
     ingresos: string;
     reembolsos: string;
@@ -128,7 +129,7 @@ export interface FilaTurno {
 
 export interface Metodo {
   id: number;
-  codigo: 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA';
+  codigo: 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA' | 'DEPOSITO';
   nombre: string;
   recargoPct: string;
   requiereReferencia: boolean;
@@ -159,10 +160,22 @@ export interface Cotizacion {
   colegio: string;
   ciclo: number;
   lineas: LineaPlan[];
-  grupos: { indice: number; subtotal: string; descuento: string; comboAplicado: boolean }[];
+  grupos: {
+    indice: number;
+    subtotal: string;
+    /** Total de descuentos del alumno (combo + beca). */
+    descuento: string;
+    descuentoCombo: string;
+    descuentoBeca: string;
+    comboAplicado: boolean;
+  }[];
   subtotal: string;
+  /** Total de descuentos (combos + beca). */
   descuento: string;
+  descuentoCombo: string;
+  descuentoBeca: string;
   comboAplicado: boolean;
+  beca: { id: number; nombre: string; porcentaje: string } | null;
   aPagar: string;
   metodos: Metodo[];
   /** Total si el cliente paga TODO con cada método (calculado por el backend, RN-02). */
@@ -207,6 +220,7 @@ export interface VentaInput {
   lineas?: { libroId: number; cantidad: number }[];
   alumnos?: AlumnoVentaInput[];
   entregarAhora?: boolean;
+  becaId?: number;
   pagos?: PagoEntrada[];
   clienteId?: number;
   alumno?: string;
@@ -224,9 +238,20 @@ export interface Venta {
   nit: string;
   clienteTelefono: string | null;
   clienteCorreo: string | null;
+  clienteDireccion: string | null;
+  becaNombre: string | null;
+  becaPct: string | null;
+  descuentoBeca: string;
   alumno: string | null;
   grado: string | null;
   alumnos: AlumnoDeVenta[];
+  envios: {
+    fecha: string;
+    direccion: string;
+    referencia: string | null;
+    libros: number;
+    usuario: string;
+  }[];
   correos: CorreoVenta[];
   subtotal: string;
   descuento: string;
@@ -256,6 +281,8 @@ export interface Venta {
     estado: EstadoLinea;
     colegioOrigen: string | null;
     entregadoEn: string | null;
+    /** La última entrega de la línea fue a domicilio. */
+    aDomicilio: boolean | null;
   }[];
   pagos: {
     id: number;
@@ -280,7 +307,14 @@ export interface AlumnoDeVenta {
   grado: string | null;
   licencia: string | null;
   descuento: string;
+  descuentoBeca: string;
   comboId: number | null;
+}
+export interface Beca {
+  id: number;
+  nombre: string;
+  porcentaje: string;
+  activo: boolean;
 }
 export interface CorreoVenta {
   id: number;
@@ -454,8 +488,16 @@ export class VentasApi {
     if (f.turnoId) params = params.set('turnoId', f.turnoId);
     return this.http.get<Paginated<FilaVenta>>(`${this.api}/ventas`, { params });
   }
-  entregar(id: number, lineas: { detalleId: number; cantidad: number }[]) {
-    return this.http.post<Venta>(`${this.api}/ventas/${id}/entregas`, { lineas });
+  entregar(
+    id: number,
+    lineas: { detalleId: number; cantidad: number }[],
+    envio?: { modalidad: 'COLEGIO' | 'DOMICILIO'; direccion?: string; referenciaEnvio?: string },
+  ) {
+    return this.http.post<Venta>(`${this.api}/ventas/${id}/entregas`, { lineas, ...envio });
+  }
+  /** Becas activas (las define el Administrador). */
+  becas() {
+    return this.http.get<Beca[]>(`${this.api}/becas`);
   }
   comprobante(id: number) {
     return this.http.get<{ venta: Venta; empresa: Empresa }>(

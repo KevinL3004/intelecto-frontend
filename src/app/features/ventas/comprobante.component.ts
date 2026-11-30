@@ -7,9 +7,13 @@ interface Bloque {
   titulo: string;
   grado: string | null;
   licencia: string | null;
-  descuento: string;
+  /** Descuento del combo y de la beca, por separado. */
+  combo: string;
+  beca: string;
   lineas: Linea[];
 }
+const restar = (a: string, b: string) =>
+  ((Math.round(Number(a) * 100) - Math.round(Number(b) * 100)) / 100).toFixed(2);
 
 /**
  * Comprobante de compra en formato ticket para impresora térmica de 80 mm (área útil 72 mm).
@@ -73,6 +77,10 @@ interface Bloque {
         </p>
       }
 
+      @if (v.envios?.length) {
+        <p class="chico">Envío a domicilio: {{ v.envios[v.envios.length - 1].direccion }}</p>
+      }
+
       @for (b of bloques(); track $index) {
         <section class="alumno">
           <p class="nombre">ALUMNO: {{ b.titulo }}</p>
@@ -92,17 +100,26 @@ interface Bloque {
               <span>{{ l.cantidad }} × {{ l.titulo }}</span>
               <span class="monto">Q{{ l.subtotal }}</span>
             </div>
-            @if (l.estado === 'ENTREGADO' && entregaPosterior(l)) {
-              <p class="estado">↳ Entregado el {{ l.entregadoEn | date: 'dd/MM/yyyy' }}</p>
+            @if (l.estado === 'ENTREGADO' && (entregaPosterior(l) || l.aDomicilio)) {
+              <p class="estado">
+                ↳ {{ l.aDomicilio ? 'Enviado a domicilio' : 'Entregado' }} el
+                {{ l.entregadoEn | date: 'dd/MM/yyyy' }}
+              </p>
             } @else if (l.estado !== 'ENTREGADO') {
               <p class="estado">
                 ↳ {{ estado(l.estado) }}{{ l.colegioOrigen ? ' (' + l.colegioOrigen + ')' : '' }}
               </p>
             }
           }
-          @if (b.descuento !== '0.00') {
+          @if (b.combo !== '0.00') {
             <div class="item">
-              <span>Descuento combo</span><span class="monto">−Q{{ b.descuento }}</span>
+              <span>Descuento combo</span><span class="monto">−Q{{ b.combo }}</span>
+            </div>
+          }
+          @if (b.beca !== '0.00') {
+            <div class="item">
+              <span>{{ textoBeca() }}</span
+              ><span class="monto">−Q{{ b.beca }}</span>
             </div>
           }
         </section>
@@ -275,7 +292,8 @@ export class ComprobanteComponent {
       titulo: a.nombre,
       grado: a.grado,
       licencia: a.licencia,
-      descuento: a.descuento,
+      combo: restar(a.descuento, a.descuentoBeca ?? '0.00'),
+      beca: a.descuentoBeca ?? '0.00',
       lineas: v.lineas.filter((l) => l.ventaAlumnoId === a.id),
     }));
     const sueltas = v.lineas.filter((l) => !l.ventaAlumnoId);
@@ -284,10 +302,18 @@ export class ComprobanteComponent {
         titulo: v.alumno || (bloques.length ? 'Otros' : 'Libros'),
         grado: alumnos.length ? null : v.grado,
         licencia: null,
-        descuento: alumnos.length ? '0.00' : v.descuento,
+        combo: alumnos.length ? '0.00' : restar(v.descuento, v.descuentoBeca ?? '0.00'),
+        beca: alumnos.length ? '0.00' : (v.descuentoBeca ?? '0.00'),
         lineas: sueltas,
       });
     return bloques;
+  });
+  /** "Beca 50 %" o "Excelencia (90 %)". */
+  readonly textoBeca = computed(() => {
+    const v = this.venta();
+    const p = v.becaPct ? `${Number(v.becaPct)} %` : '';
+    const n = v.becaNombre;
+    return !n ? `Beca ${p}`.trim() : n.includes('%') || !p ? n : `${n} (${p})`;
   });
   readonly pendientes = computed(() =>
     this.venta().lineas.some((l) => !['ENTREGADO', 'ANULADO'].includes(l.estado)),

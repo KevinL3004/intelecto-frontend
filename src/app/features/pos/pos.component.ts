@@ -19,6 +19,7 @@ import { CatalogoApi, Combo, FilaPrecio, Grado } from '../../core/catalogo/catal
 import { AdminApi, Persona } from '../../core/admin/admin.api';
 import {
   Alumno,
+  Beca,
   CajaDisponible,
   Conteo,
   Cotizacion,
@@ -52,8 +53,8 @@ interface Bloque {
   licencia: string;
   lineas: Linea[];
 }
-/** Igual que el backend: letras, números, punto, guion y guion bajo; 3 a 60. */
-const LICENCIA = /^[A-Za-z0-9][A-Za-z0-9._-]{2,59}$/;
+/** Igual que el backend: solo dígitos (con ceros a la izquierda), hasta 12, no todo ceros. */
+const LICENCIA = /^(?=\d*[1-9])\d{1,12}$/;
 const K_AUTO_IMPRIMIR = 'svi.pos.autoImprimir';
 const leerAutoImprimir = () => {
   try {
@@ -233,7 +234,8 @@ interface PagoForm {
                 <input class="input uppercase" placeholder="NIT o CF" [(ngModel)]="nc.nit" />
                 <input
                   class="input"
-                  placeholder="Teléfono"
+                  placeholder="Celular *"
+                  aria-label="Celular (obligatorio)"
                   inputmode="tel"
                   [(ngModel)]="nc.telefono"
                 />
@@ -243,13 +245,19 @@ interface PagoForm {
                   placeholder="Correo (para enviarle el comprobante)"
                   [(ngModel)]="nc.correo"
                 />
+                <input
+                  class="input sm:col-span-3"
+                  maxlength="250"
+                  placeholder="Dirección (opcional: para envíos a domicilio)"
+                  [(ngModel)]="nc.direccion"
+                />
                 <div class="flex justify-end gap-2 sm:col-span-3">
                   <button class="btn-secondary btn-sm" (click)="nuevoCliente.set(false)">
                     Cancelar
                   </button>
                   <button
                     class="btn-primary btn-sm"
-                    [disabled]="!nc.nombres.trim()"
+                    [disabled]="!nc.nombres.trim() || !celularValido(nc.telefono)"
                     (click)="registrarCliente()"
                   >
                     Guardar
@@ -258,6 +266,32 @@ interface PagoForm {
               </div>
             }
             @if (cliente(); as c) {
+              @if (sinCelular()) {
+                <div
+                  class="flex flex-wrap items-end gap-2 rounded-lg border border-amber-400 p-2 text-sm sm:col-span-2 dark:border-amber-700"
+                  role="status"
+                >
+                  <div class="grow">
+                    <label class="label" for="celcli"
+                      >Celular del cliente (obligatorio para cobrar)</label
+                    >
+                    <input
+                      id="celcli"
+                      class="input"
+                      inputmode="tel"
+                      placeholder="5555-1234"
+                      [(ngModel)]="celular"
+                    />
+                  </div>
+                  <button
+                    class="btn-primary btn-sm"
+                    [disabled]="!celularValido(celular) || procesando()"
+                    (click)="guardarCelular()"
+                  >
+                    Guardar celular
+                  </button>
+                </div>
+              }
               <p class="muted text-xs sm:col-span-2">
                 @if (c.correo) {
                   El comprobante se enviará a <span class="font-mono">{{ c.correo }}</span>
@@ -362,15 +396,16 @@ interface PagoForm {
                   <label class="label" [for]="'al' + b.clave">Licencia digital</label>
                   <input
                     [id]="'al' + b.clave"
-                    class="input font-mono uppercase"
-                    maxlength="60"
+                    class="input font-mono"
+                    maxlength="12"
+                    inputmode="numeric"
                     autocomplete="off"
-                    placeholder="Número de licencia del sitio didáctico"
+                    placeholder="No. de licencia (solo números)"
                     [ngModel]="b.licencia"
                     (ngModelChange)="editarBloque(i, { licencia: $event }, true)"
                   />
                   @if (b.licencia && !licenciaValida(b.licencia)) {
-                    <p class="field-error">Use letras, números y guiones (3 a 60)</p>
+                    <p class="field-error">Solo números (hasta 12 dígitos)</p>
                   }
                 </div>
                 <div class="flex items-end justify-end text-sm sm:col-span-3">
@@ -378,7 +413,12 @@ interface PagoForm {
                     <span>
                       @if (r.comboAplicado) {
                         <span class="text-emerald-600 dark:text-emerald-400"
-                          >Combo −Q{{ r.descuento }} ·
+                          >Combo −Q{{ r.descuentoCombo }} ·
+                        </span>
+                      }
+                      @if (r.descuentoBeca !== '0.00') {
+                        <span class="text-emerald-600 dark:text-emerald-400"
+                          >Beca −Q{{ r.descuentoBeca }} ·
                         </span>
                       }
                       Subtotal alumno:
@@ -539,7 +579,29 @@ interface PagoForm {
             @if (cot()?.comboAplicado) {
               <div class="flex justify-between text-emerald-600 dark:text-emerald-400">
                 <span>Descuento por combos completos</span
-                ><span class="money">−Q{{ cot()!.descuento }}</span>
+                ><span class="money">−Q{{ cot()!.descuentoCombo }}</span>
+              </div>
+            }
+            @if (becas().length) {
+              <div class="flex items-center justify-between gap-2 py-1">
+                <label for="beca" class="muted">Beca</label>
+                <select
+                  id="beca"
+                  class="input w-48"
+                  [ngModel]="becaId()"
+                  (ngModelChange)="elegirBeca($event)"
+                >
+                  <option [ngValue]="null">Sin beca</option>
+                  @for (b of becas(); track b.id) {
+                    <option [ngValue]="b.id">{{ textoBeca(b) }}</option>
+                  }
+                </select>
+              </div>
+            }
+            @if (cot()?.beca; as bc) {
+              <div class="flex justify-between text-emerald-600 dark:text-emerald-400">
+                <span>{{ textoBeca(bc) }}</span
+                ><span class="money">−Q{{ cot()!.descuentoBeca }}</span>
               </div>
             }
             @if (cot()?.pagos; as p) {
@@ -558,7 +620,16 @@ interface PagoForm {
           </div>
 
           <div class="card space-y-3">
-            <div class="flex items-center justify-between">
+            @if (sinCobro()) {
+              <p
+                class="rounded-lg border border-emerald-400 p-2 text-sm dark:border-emerald-700"
+                role="status"
+              >
+                La beca cubre el 100 %: no hay nada que cobrar. Registre la venta para entregar los
+                libros.
+              </p>
+            }
+            <div class="flex items-center justify-between" [hidden]="sinCobro()">
               <p class="font-medium">Cobro</p>
               <div class="flex gap-1">
                 @for (m of metodos(); track m.id) {
@@ -655,7 +726,11 @@ interface PagoForm {
                   @default {
                     <input
                       class="input"
-                      placeholder="Número de referencia"
+                      [placeholder]="
+                        codigo(p.metodoPagoId) === 'DEPOSITO'
+                          ? 'Número de boleta de depósito'
+                          : 'Número de referencia'
+                      "
                       aria-label="Referencia"
                       [ngModel]="p.referencia"
                       (ngModelChange)="editarPago(i, { referencia: $event })"
@@ -664,7 +739,7 @@ interface PagoForm {
                 }
               </div>
             }
-            <div class="flex justify-between">
+            <div class="flex justify-between" [hidden]="sinCobro()">
               <button class="btn-ghost btn-sm" (click)="agregarPago()">
                 + Otro método (pago mixto)
               </button>
@@ -687,7 +762,12 @@ interface PagoForm {
               [disabled]="!puedeCobrar()"
               (click)="cobrar()"
             >
-              Cobrar Q{{ cot()?.pagos?.total ?? '0.00' }} (F9)
+              {{
+                sinCobro()
+                  ? 'Registrar venta con beca'
+                  : 'Cobrar Q' + (cot()?.pagos?.total ?? '0.00')
+              }}
+              (F9)
             </button>
           </div>
         </div>
@@ -745,7 +825,18 @@ export class PosComponent implements OnInit, OnDestroy {
   readonly busquedaCliente = signal('');
   readonly resultadosCliente = signal<Persona[]>([]);
   readonly nuevoCliente = signal(false);
-  nc = { nombres: '', apellidos: '', nit: 'CF', telefono: '', correo: '' };
+  nc = { nombres: '', apellidos: '', nit: 'CF', telefono: '', correo: '', direccion: '' };
+  /** Celular para completar un cliente que no lo tiene. */
+  celular = '';
+  readonly becas = signal<Beca[]>([]);
+  readonly becaId = signal<number | null>(null);
+  /** La beca cubre todo: no hay pagos que registrar. */
+  readonly sinCobro = computed(() => this.cot()?.aPagar === '0.00' && this.hayLineas());
+  /** El cliente elegido (que no es Consumidor Final) no tiene celular. */
+  readonly sinCelular = computed(() => {
+    const c = this.cliente();
+    return !!c && c.id !== this.consumidorFinal?.id && !c.telefono?.trim();
+  });
   private timerCliente?: ReturnType<typeof setTimeout>;
 
   private readonly cotizar$ = new Subject<void>();
@@ -772,6 +863,7 @@ export class PosComponent implements OnInit, OnDestroy {
       this.hayLineas() &&
       this.bloques().every((b) => b.lineas.length) &&
       !this.faltaNombre() &&
+      !this.sinCelular() &&
       this.bloques().every((b) => !b.licencia || LICENCIA.test(b.licencia)) &&
       !!this.cot()?.pagos &&
       this.cot()!.errores.length === 0,
@@ -880,6 +972,7 @@ export class PosComponent implements OnInit, OnDestroy {
       );
     this.cargarExistencias();
     this.catalogo.grados().subscribe((g) => this.grados.set(g.filter((x) => x.activo)));
+    this.api.becas().subscribe((b) => this.becas.set(b));
     this.catalogo.cicloActual().subscribe((ciclo) => {
       this.ciclo = ciclo;
       this.catalogo
@@ -903,6 +996,7 @@ export class PosComponent implements OnInit, OnDestroy {
     this.busquedaCliente.set('');
     this.resultadosCliente.set([]);
     this.pagos.set([]);
+    this.becaId.set(null);
     this.cot.set(null);
   }
 
@@ -947,15 +1041,54 @@ export class PosComponent implements OnInit, OnDestroy {
         nit: this.nc.nit.trim() || 'CF',
         ...(this.nc.telefono.trim() ? { telefono: this.nc.telefono.trim() } : {}),
         ...(this.nc.correo.trim() ? { correo: this.nc.correo.trim() } : {}),
+        ...(this.nc.direccion.trim() ? { direccion: this.nc.direccion.trim() } : {}),
       })
       .subscribe({
         next: (p) => {
           this.elegirCliente(p);
           this.nuevoCliente.set(false);
-          this.nc = { nombres: '', apellidos: '', nit: 'CF', telefono: '', correo: '' };
+          this.nc = {
+            nombres: '',
+            apellidos: '',
+            nit: 'CF',
+            telefono: '',
+            correo: '',
+            direccion: '',
+          };
         },
         error: (e) => this.toast.error(mensajeError(e)),
       });
+  }
+
+  celularValido(t: string) {
+    return /^[\d+\s-]{8,20}$/.test(t.trim());
+  }
+  guardarCelular() {
+    const c = this.cliente();
+    if (!c) return;
+    this.procesando.set(true);
+    this.admin.contactoPersona(c.id, { telefono: this.celular.trim() }).subscribe({
+      next: (p) => {
+        this.cliente.set(p);
+        this.celular = '';
+        this.procesando.set(false);
+        this.toast.ok('Celular guardado');
+      },
+      error: (e) => {
+        this.procesando.set(false);
+        this.toast.error(mensajeError(e));
+      },
+    });
+  }
+
+  // ---------- becas ----------
+  textoBeca(b: { nombre: string; porcentaje: string }) {
+    const p = `${Number(b.porcentaje)} %`;
+    return b.nombre.includes('%') ? b.nombre : `${b.nombre} (${p})`;
+  }
+  elegirBeca(id: number | null) {
+    this.becaId.set(id);
+    this.cotizar(true);
   }
 
   // ---------- información a la vista ----------
@@ -1009,7 +1142,7 @@ export class PosComponent implements OnInit, OnDestroy {
     if (h.gradoId) this.elegirGrado(i, h.gradoId);
   }
   editarBloque(i: number, cambio: Partial<Bloque>, recotizar = false) {
-    if (cambio.licencia !== undefined) cambio.licencia = cambio.licencia.toUpperCase().trim();
+    if (cambio.licencia !== undefined) cambio.licencia = cambio.licencia.replace(/\s/g, '');
     this.bloques.update((bs) => bs.map((b, j) => (j === i ? { ...b, ...cambio } : b)));
     // El modo (con o sin alumnos) puede cambiar: se vuelve a cotizar.
     if (recotizar || cambio.nombres !== undefined) this.cotizar();
@@ -1169,7 +1302,9 @@ export class PosComponent implements OnInit, OnDestroy {
       b.lineas.map((l) => ({ libroId: l.libroId, cantidad: l.cantidad }));
     const base = {
       entregarAhora: this.entregarAhora(),
-      pagos: this.pagos().length ? pagos : undefined,
+      ...(this.becaId() ? { becaId: this.becaId()! } : {}),
+      // Beca del 100 %: se cobra con una lista de pagos vacía.
+      pagos: this.sinCobro() ? [] : this.pagos().length ? pagos : undefined,
     };
     if (!this.modoAlumnos()) {
       const b = this.bloques()[0];
@@ -1198,6 +1333,13 @@ export class PosComponent implements OnInit, OnDestroy {
     if (lineasCambiaron && this.pagos().length <= 1 && this.hayLineas()) {
       this.api.cotizar({ ...this.input(), pagos: undefined }).subscribe({
         next: (c) => {
+          // Se fija ya el nuevo total: de él depende si hay algo que cobrar (beca del 100 %).
+          this.cot.set(c);
+          if (c.aPagar === '0.00') {
+            this.pagos.set([]);
+            this.cotizar$.next();
+            return;
+          }
           const actual = this.pagos()[0];
           const metodoId =
             actual?.metodoPagoId ?? c.metodos.find((m) => m.codigo === 'EFECTIVO')?.id;
