@@ -12,7 +12,7 @@ import { filter } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
 import { ROL_LABEL } from '../core/auth/auth.models';
 import { ThemeService } from '../core/theme/theme.service';
-import { MENU, MenuGrupo, MenuItem } from './menu';
+import { MENU, MenuGrupo, MenuItem, ordenarMenu } from './menu';
 import { AvisosService } from '../core/ui/avisos.service';
 import { VentasApi } from '../core/ventas/ventas.api';
 
@@ -208,10 +208,12 @@ export class ShellComponent {
 
   readonly menu = computed(() => {
     const rol = this.auth.usuario()?.rol;
-    return MENU.map((g) => ({
+    if (!rol) return [];
+    const visibles = MENU.map((g) => ({
       ...g,
-      items: g.items.filter((i) => rol && i.roles.includes(rol)),
+      items: g.items.filter((i) => i.roles.includes(rol)),
     })).filter((g) => g.items.length);
+    return ordenarMenu(visibles, rol);
   });
   readonly rolLabel = computed(() => {
     const r = this.auth.usuario()?.rol;
