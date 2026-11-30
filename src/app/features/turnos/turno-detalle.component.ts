@@ -58,24 +58,31 @@ import { ActaComponent } from './acta.component';
       @if (esSupervisor && a.estado === 'ABIERTO') {
         <div class="card mb-4 flex flex-wrap items-end gap-2 print:hidden">
           <div>
-            <label class="label" for="tipo">Movimiento de efectivo</label>
-            <select id="tipo" class="input w-36" [(ngModel)]="mov.tipo">
+            <label class="label req" for="tipo">Movimiento de efectivo</label>
+            <select id="tipo" aria-required="true" class="input w-36" [(ngModel)]="mov.tipo">
               <option value="RETIRO">Retiro</option>
               <option value="INGRESO">Ingreso</option>
             </select>
           </div>
           <div>
-            <label class="label" for="monto">Monto (Q)</label>
+            <label class="label req" for="monto">Monto (Q)</label>
             <input
               id="monto"
+              aria-required="true"
               class="input w-28 text-right"
               inputmode="decimal"
               [(ngModel)]="mov.monto"
             />
           </div>
           <div class="min-w-48 flex-1">
-            <label class="label" for="motivo">Motivo</label>
-            <input id="motivo" class="input" maxlength="250" [(ngModel)]="mov.motivo" />
+            <label class="label req" for="motivo">Motivo</label>
+            <input
+              id="motivo"
+              aria-required="true"
+              class="input"
+              maxlength="250"
+              [(ngModel)]="mov.motivo"
+            />
           </div>
           <button
             class="btn-primary"
@@ -107,7 +114,8 @@ import { ActaComponent } from './acta.component';
             <input
               class="input"
               maxlength="250"
-              placeholder="Observación (obligatoria)"
+              placeholder="Observación *"
+              aria-required="true"
               [(ngModel)]="obsCierre"
             />
             <div class="flex justify-end">

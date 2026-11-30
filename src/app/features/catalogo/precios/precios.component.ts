@@ -59,16 +59,22 @@ const MONTO = /^\d{1,10}(\.\d{1,2})?$/;
           Copia los precios de otro colegio o ciclo hacia el colegio y ciclo seleccionados.
         </p>
         <div>
-          <label class="label" for="cOrigen">Colegio origen</label>
-          <select id="cOrigen" class="input" [(ngModel)]="copiaColegio">
+          <label class="label req" for="cOrigen">Colegio origen</label>
+          <select id="cOrigen" aria-required="true" class="input" [(ngModel)]="copiaColegio">
             @for (c of colegios(); track c.id) {
               <option [ngValue]="c.id">{{ c.nombre }}</option>
             }
           </select>
         </div>
         <div>
-          <label class="label" for="cCiclo">Ciclo origen</label>
-          <input id="cCiclo" class="input" type="number" [(ngModel)]="copiaCiclo" />
+          <label class="label req" for="cCiclo">Ciclo origen</label>
+          <input
+            id="cCiclo"
+            aria-required="true"
+            class="input"
+            type="number"
+            [(ngModel)]="copiaCiclo"
+          />
         </div>
         <label class="flex items-center gap-2 self-end pb-2 text-sm">
           <input type="checkbox" [(ngModel)]="copiaSobrescribir" /> Reemplazar los existentes

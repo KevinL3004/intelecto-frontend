@@ -34,17 +34,18 @@ import { Colegio, ColegiosService } from './colegios.service';
     @if (panel()) {
       <form class="card mb-4 grid gap-3 sm:grid-cols-2" [formGroup]="form" (ngSubmit)="guardar()">
         <div>
-          <label class="label" for="codigo">Código</label>
+          <label class="label req" for="codigo">Código</label>
           <input
             id="codigo"
+            aria-required="true"
             class="input uppercase"
             formControlName="codigo"
             placeholder="COL-001"
           />
         </div>
         <div>
-          <label class="label" for="nombre">Nombre</label>
-          <input id="nombre" class="input" formControlName="nombre" />
+          <label class="label req" for="nombre">Nombre</label>
+          <input id="nombre" aria-required="true" class="input" formControlName="nombre" />
         </div>
         <div>
           <label class="label" for="direccion">Dirección</label>

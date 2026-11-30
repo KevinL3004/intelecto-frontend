@@ -27,9 +27,10 @@ const PORCENTAJE = /^(?!0+(\.0+)?$)(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)$/;
     @if (esAdmin) {
       <form class="card mb-4 grid gap-3 sm:grid-cols-4" (submit)="$event.preventDefault(); crear()">
         <div class="sm:col-span-2">
-          <label class="label" for="bn">Nombre</label>
+          <label class="label req" for="bn">Nombre</label>
           <input
             id="bn"
+            aria-required="true"
             class="input"
             maxlength="60"
             placeholder="Ej.: Beca hermanos, Excelencia académica"
@@ -38,10 +39,11 @@ const PORCENTAJE = /^(?!0+(\.0+)?$)(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)$/;
           />
         </div>
         <div>
-          <label class="label" for="bp">Porcentaje de descuento</label>
+          <label class="label req" for="bp">Porcentaje de descuento</label>
           <div class="flex items-center gap-2">
             <input
               id="bp"
+              aria-required="true"
               class="input w-28 text-right"
               inputmode="decimal"
               placeholder="50"

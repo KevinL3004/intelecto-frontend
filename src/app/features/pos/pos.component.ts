@@ -58,6 +58,8 @@ interface Bloque {
 /** Igual que el backend: solo dígitos (con ceros a la izquierda), hasta 12, no todo ceros. */
 const LICENCIA = /^(?=\d*[1-9])\d{1,12}$/;
 const K_AUTO_IMPRIMIR = 'svi.pos.autoImprimir';
+/** La cotización anterior sigue vigente (no reemplazar el total mostrado). */
+const SIN_CAMBIO = Symbol('sin-cambio');
 const leerAutoImprimir = () => {
   try {
     return localStorage.getItem(K_AUTO_IMPRIMIR) !== '0';
@@ -117,10 +119,16 @@ interface PagoForm {
             <app-conteo [denominaciones]="denominaciones()" (cambio)="conteoApertura = $event" />
             @if (conteoApertura.total !== fondoNormal(caja.fondoAsignado)) {
               <div>
-                <label class="label" for="obsA">
+                <label class="label req" for="obsA">
                   El fondo contado no coincide con el asignado: escriba una observación
                 </label>
-                <input id="obsA" class="input" maxlength="250" [(ngModel)]="obsApertura" />
+                <input
+                  id="obsA"
+                  aria-required="true"
+                  class="input"
+                  maxlength="250"
+                  [(ngModel)]="obsApertura"
+                />
               </div>
             }
             <div class="flex justify-end">
@@ -231,13 +239,19 @@ interface PagoForm {
               <div
                 class="grid gap-2 rounded-lg border border-dashed border-zinc-300 p-3 sm:col-span-2 sm:grid-cols-3 dark:border-zinc-700"
               >
-                <input class="input" placeholder="Nombres" [(ngModel)]="nc.nombres" />
+                <input
+                  class="input"
+                  placeholder="Nombres *"
+                  aria-required="true"
+                  [(ngModel)]="nc.nombres"
+                />
                 <input class="input" placeholder="Apellidos" [(ngModel)]="nc.apellidos" />
                 <input class="input uppercase" placeholder="NIT o CF" [(ngModel)]="nc.nit" />
                 <input
                   class="input"
                   placeholder="Celular *"
-                  aria-label="Celular (obligatorio)"
+                  aria-label="Celular"
+                  aria-required="true"
                   inputmode="tel"
                   [(ngModel)]="nc.telefono"
                 />
@@ -274,12 +288,12 @@ interface PagoForm {
                   role="status"
                 >
                   <div class="grow">
-                    <label class="label" for="celcli"
-                      >Celular del cliente (obligatorio para cobrar)</label
-                    >
+                    <label class="label req" for="celcli">Celular del cliente</label>
                     <input
                       id="celcli"
+                      aria-required="true"
                       class="input"
+                      [class.input-error]="intento()"
                       inputmode="tel"
                       placeholder="5555-1234"
                       [(ngModel)]="celular"
@@ -357,10 +371,14 @@ interface PagoForm {
                   }
                 </div>
                 <div class="sm:col-span-2">
-                  <label class="label" [for]="'an' + b.clave">Nombres</label>
+                  <label class="label" [class.req]="requiereNombre()" [for]="'an' + b.clave"
+                    >Nombres</label
+                  >
                   <input
                     [id]="'an' + b.clave"
                     class="input"
+                    [class.input-error]="intento() && falta(b, 'nombre')"
+                    [attr.aria-required]="requiereNombre() || null"
                     maxlength="100"
                     [readonly]="!!b.alumnoId"
                     [ngModel]="b.nombres"
@@ -399,6 +417,7 @@ interface PagoForm {
                   <input
                     [id]="'al' + b.clave"
                     class="input font-mono"
+                    [class.input-error]="!!b.licencia && !licenciaValida(b.licencia)"
                     maxlength="12"
                     inputmode="numeric"
                     autocomplete="off"
@@ -504,6 +523,8 @@ interface PagoForm {
                       <td colspan="6">
                         <select
                           class="input"
+                          [id]="'lib' + b.clave"
+                          [class.input-error]="intento() && !b.lineas.length"
                           aria-label="Agregar libro"
                           (change)="
                             agregar(i, +$any($event.target).value || null);
@@ -678,6 +699,7 @@ interface PagoForm {
                     inputmode="decimal"
                     placeholder="Monto"
                     aria-label="Monto"
+                    [id]="'monto' + i"
                     [ngModel]="p.montoBase"
                     (ngModelChange)="editarPago(i, { montoBase: $event })"
                   />
@@ -699,6 +721,7 @@ interface PagoForm {
                         inputmode="decimal"
                         placeholder="Recibido"
                         aria-label="Recibido"
+                        [id]="'rec' + i"
                         [ngModel]="p.recibido"
                         (ngModelChange)="editarPago(i, { recibido: $event })"
                       />
@@ -715,6 +738,7 @@ interface PagoForm {
                         class="input w-40"
                         placeholder="Autorización / referencia"
                         aria-label="Referencia"
+                        [id]="'ref' + i"
                         [ngModel]="p.referencia"
                         (ngModelChange)="editarPago(i, { referencia: $event })"
                       />
@@ -746,6 +770,7 @@ interface PagoForm {
                           : 'Número de referencia'
                       "
                       aria-label="Referencia"
+                      [id]="'ref' + i"
                       [ngModel]="p.referencia"
                       (ngModelChange)="editarPago(i, { referencia: $event })"
                     />
@@ -766,14 +791,12 @@ interface PagoForm {
             @for (e of erroresVisibles(); track e.error + e.message) {
               <p class="text-sm text-rose-600 dark:text-rose-400">{{ e.message }}</p>
             }
-            @if (faltaNombre()) {
-              <p class="text-sm text-amber-600 dark:text-amber-400">
-                Escriba el nombre de cada alumno (o deje un solo bloque sin nombre).
-              </p>
+            @if (errorCotizar(); as e) {
+              <p class="text-sm text-rose-600 dark:text-rose-400">{{ e }}</p>
             }
             <button
               class="btn-solid w-full py-3 text-base"
-              [disabled]="!puedeCobrar()"
+              [disabled]="!listoParaIntentar()"
               (click)="cobrar()"
             >
               {{
@@ -860,9 +883,13 @@ export class PosComponent implements OnInit, OnDestroy {
   readonly hayLineas = computed(() => this.bloques().some((b) => b.lineas.length));
   readonly faltante = computed(() => this.cot()?.pagos?.faltante ?? null);
   /** Con varios alumnos (o con licencia), cada uno necesita nombre. */
-  readonly faltaNombre = computed(
-    () => this.modoAlumnos() && this.bloques().some((b) => !b.alumnoId && !b.nombres.trim()),
+  readonly requiereNombre = computed(
+    () => this.bloques().length > 1 || this.bloques().some((b) => !!b.licencia),
   );
+  /** Ya se intentó cobrar: desde ahí se marcan en rojo los campos pendientes. */
+  readonly intento = signal(false);
+  /** Error al calcular (se muestra una sola vez junto al cobro, no como notificación). */
+  readonly errorCotizar = signal<string | null>(null);
   /** Mientras falte dinero, "no cuadra" se muestra como ayuda en el botón Completar, no como error. */
   readonly erroresVisibles = computed(() => {
     const e = this.cot()?.errores ?? [];
@@ -870,18 +897,12 @@ export class PosComponent implements OnInit, OnDestroy {
       ? e
       : e.filter((x) => x.error !== 'PAGOS_NO_CUADRAN');
   });
-  readonly puedeCobrar = computed(
-    () =>
-      !this.procesando() &&
-      !this.cotizando() &&
-      this.hayLineas() &&
-      this.bloques().every((b) => b.lineas.length) &&
-      !this.faltaNombre() &&
-      !this.sinCelular() &&
-      this.bloques().every((b) => !b.licencia || LICENCIA.test(b.licencia)) &&
-      !!this.cot()?.pagos &&
-      this.cot()!.errores.length === 0,
+  /** El botón se habilita apenas hay libros: lo que falte se valida al pulsarlo (validarCobro). */
+  readonly listoParaIntentar = computed(
+    () => !this.procesando() && !this.cotizando() && this.hayLineas(),
   );
+  /** Algún alumno sin libros: no se cotiza (el servidor lo rechazaría) hasta que tenga. */
+  private readonly bloqueSinLibros = computed(() => this.bloques().some((b) => !b.lineas.length));
 
   ngOnInit() {
     this.sub = this.cotizar$
@@ -892,17 +913,21 @@ export class PosComponent implements OnInit, OnDestroy {
             this.cotizando.set(false);
             return of(null);
           }
+          // Mientras un alumno no tenga libros no se recalcula: los demás totales no cambian.
+          if (this.bloqueSinLibros()) return of(SIN_CAMBIO);
           return this.api.cotizar(this.input()).pipe(
             catchError((e) => {
-              this.toast.error(mensajeError(e));
-              return of(null);
+              this.errorCotizar.set(mensajeError(e));
+              return of(SIN_CAMBIO);
             }),
           );
         }),
       )
       .subscribe((c) => {
-        this.cot.set(c);
         this.cotizando.set(false);
+        if (c === SIN_CAMBIO) return;
+        if (c) this.errorCotizar.set(null);
+        this.cot.set(c);
       });
     this.api.denominaciones().subscribe((d) => this.denominaciones.set(d));
     this.cargarTurno();
@@ -917,7 +942,7 @@ export class PosComponent implements OnInit, OnDestroy {
     if (!this.turno()) return;
     if (e.key === 'F9') {
       e.preventDefault();
-      if (this.puedeCobrar()) this.cobrar();
+      if (this.listoParaIntentar()) this.cobrar();
     } else if (e.key === 'F2') {
       e.preventDefault();
       this.nuevaVenta();
@@ -1012,6 +1037,8 @@ export class PosComponent implements OnInit, OnDestroy {
     this.pagos.set([]);
     this.becaId.set(null);
     this.cot.set(null);
+    this.intento.set(false);
+    this.errorCotizar.set(null);
   }
 
   // ---------- cliente ----------
@@ -1374,7 +1401,12 @@ export class PosComponent implements OnInit, OnDestroy {
    */
   cotizar(lineasCambiaron = false) {
     this.cotizando.set(true);
-    if (lineasCambiaron && this.pagos().length <= 1 && this.hayLineas()) {
+    if (
+      lineasCambiaron &&
+      this.pagos().length <= 1 &&
+      this.hayLineas() &&
+      !this.bloqueSinLibros()
+    ) {
       this.api.cotizar({ ...this.input(), pagos: undefined }).subscribe({
         next: (c) => {
           // Se fija ya el nuevo total: de él depende si hay algo que cobrar (beca del 100 %).
@@ -1398,7 +1430,7 @@ export class PosComponent implements OnInit, OnDestroy {
           this.cotizar$.next();
         },
         error: (e) => {
-          this.toast.error(mensajeError(e));
+          this.errorCotizar.set(mensajeError(e));
           this.cotizando.set(false);
         },
       });
@@ -1407,7 +1439,78 @@ export class PosComponent implements OnInit, OnDestroy {
     this.cotizar$.next();
   }
 
+  /** Campo pendiente de un alumno (para marcarlo en rojo después del primer intento). */
+  falta(b: Bloque, que: 'nombre') {
+    return que === 'nombre' && this.requiereNombre() && !b.alumnoId && !b.nombres.trim();
+  }
+
+  /**
+   * Revisa todo antes de cobrar y devuelve lo PRIMERO que falta, con el campo donde se corrige.
+   * Así el cajero ve un solo mensaje y el cursor queda en el lugar exacto.
+   */
+  private validarCobro(): { mensaje: string; campo?: string } | null {
+    if (this.sinCelular()) return { mensaje: 'Escriba el celular del cliente', campo: 'celcli' };
+    for (const [i, b] of this.bloques().entries()) {
+      const quien = this.nombreBloque(b, i);
+      if (this.falta(b, 'nombre'))
+        return { mensaje: `Escriba el nombre del alumno ${i + 1}`, campo: 'an' + b.clave };
+      if (!b.lineas.length)
+        return { mensaje: `Agregue al menos un libro para ${quien}`, campo: 'lib' + b.clave };
+      if (b.licencia && !LICENCIA.test(b.licencia))
+        return { mensaje: `Licencia de ${quien}: solo números`, campo: 'al' + b.clave };
+    }
+    if (this.errorCotizar()) return { mensaje: this.errorCotizar()! };
+    const c = this.cot();
+    if (!c) return { mensaje: 'Espere a que se calcule el total' };
+    if (!this.sinCobro() && !this.pagos().some((p) => p.montoBase))
+      return { mensaje: 'Registre el pago (elija un método y el monto)', campo: 'monto0' };
+    const e = c.errores[0];
+    if (!e) return c.pagos || this.sinCobro() ? null : { mensaje: 'Registre el pago' };
+    const ps = this.pagos();
+    const idx = (f: (p: PagoForm) => boolean) => Math.max(0, ps.findIndex(f));
+    switch (e.error) {
+      case 'REFERENCIA_REQUERIDA': {
+        const ref = new Set(
+          this.metodos()
+            .filter((m) => m.requiereReferencia)
+            .map((m) => m.id),
+        );
+        return {
+          mensaje: e.message,
+          campo: 'ref' + idx((p) => ref.has(p.metodoPagoId) && !p.referencia.trim()),
+        };
+      }
+      case 'MONTO_INSUFICIENTE':
+        return {
+          mensaje: e.message,
+          campo: 'rec' + idx((p) => this.codigo(p.metodoPagoId) === 'EFECTIVO'),
+        };
+      case 'PAGOS_NO_CUADRAN':
+      case 'MONTO_INVALIDO':
+        return { mensaje: e.message, campo: 'monto' + (ps.length - 1) };
+      default:
+        return { mensaje: e.message };
+    }
+  }
+
+  private enfocar(id?: string) {
+    if (!id) return;
+    // Tras pintar los cambios (Angular sin zone.js actualiza la vista un instante después).
+    setTimeout(() => {
+      const el = document.getElementById(id);
+      el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      el?.focus();
+    }, 50);
+  }
+
   cobrar() {
+    this.intento.set(true);
+    const pendiente = this.validarCobro();
+    if (pendiente) {
+      this.toast.error(pendiente.mensaje);
+      this.enfocar(pendiente.campo);
+      return;
+    }
     const cliente = this.cliente() ?? this.consumidorFinal;
     if (!cliente) {
       this.toast.error('Elija un cliente');

@@ -57,12 +57,13 @@ const q = (c: number) => (c / 100).toFixed(2);
       <div class="card mb-4 space-y-4">
         <div class="grid gap-3 sm:grid-cols-3">
           <div>
-            <label class="label" for="grado">Grado</label>
+            <label class="label req" for="grado">Grado</label>
             @if (editando()) {
               <input id="grado" class="input" [value]="editando()!.grado.nombre" disabled />
             } @else {
               <select
                 id="grado"
+                aria-required="true"
                 class="input"
                 [(ngModel)]="gradoId"
                 (ngModelChange)="sugerirNombre()"
@@ -74,8 +75,14 @@ const q = (c: number) => (c / 100).toFixed(2);
             }
           </div>
           <div>
-            <label class="label" for="nombre">Nombre</label>
-            <input id="nombre" class="input" maxlength="120" [(ngModel)]="nombre" />
+            <label class="label req" for="nombre">Nombre</label>
+            <input
+              id="nombre"
+              aria-required="true"
+              class="input"
+              maxlength="120"
+              [(ngModel)]="nombre"
+            />
           </div>
           <div>
             <label class="label" for="descuento">Descuento (Q)</label>
@@ -91,7 +98,7 @@ const q = (c: number) => (c / 100).toFixed(2);
         </div>
 
         <div>
-          <p class="label">Libros del combo</p>
+          <p class="label req">Libros del combo</p>
           <div class="overflow-x-auto">
             <table class="table">
               <thead>

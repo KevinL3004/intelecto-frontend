@@ -49,7 +49,8 @@ const LICENCIA = /^(?=\d*[1-9])\d{1,12}$/;
           <input
             class="input"
             maxlength="250"
-            placeholder="Motivo (obligatorio)"
+            placeholder="Motivo *"
+            aria-required="true"
             [(ngModel)]="motivo"
           />
           @if (entregados() > 0) {
@@ -123,8 +124,14 @@ const LICENCIA = /^(?=\d*[1-9])\d{1,12}$/;
             @if (modalidad === 'DOMICILIO') {
               <div class="grid gap-2 sm:grid-cols-3">
                 <div class="sm:col-span-2">
-                  <label class="label" for="dir">Dirección de entrega</label>
-                  <input id="dir" class="input" maxlength="250" [(ngModel)]="direccion" />
+                  <label class="label req" for="dir">Dirección de entrega</label>
+                  <input
+                    id="dir"
+                    aria-required="true"
+                    class="input"
+                    maxlength="250"
+                    [(ngModel)]="direccion"
+                  />
                   @if (!v.clienteDireccion) {
                     <p class="muted text-xs">Quedará guardada en los datos del cliente.</p>
                   }

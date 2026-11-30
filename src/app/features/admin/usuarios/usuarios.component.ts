@@ -48,17 +48,18 @@ import { AYUDA_PASSWORD, problemasPassword } from '../../../shared/password';
           {{ editando() ? 'Editar ' + editando()!.username : 'Nuevo usuario' }}
         </h2>
         <div>
-          <label class="label" for="nombres">Nombres</label>
-          <input id="nombres" class="input" formControlName="nombres" />
+          <label class="label req" for="nombres">Nombres</label>
+          <input id="nombres" aria-required="true" class="input" formControlName="nombres" />
         </div>
         <div>
           <label class="label" for="apellidos">Apellidos</label>
           <input id="apellidos" class="input" formControlName="apellidos" />
         </div>
         <div>
-          <label class="label" for="username">Usuario</label>
+          <label class="label req" for="username">Usuario</label>
           <input
             id="username"
+            aria-required="true"
             class="input lowercase"
             formControlName="username"
             autocomplete="off"
@@ -68,8 +69,8 @@ import { AYUDA_PASSWORD, problemasPassword } from '../../../shared/password';
           }
         </div>
         <div>
-          <label class="label" for="rol">Rol</label>
-          <select id="rol" class="input" formControlName="rol">
+          <label class="label req" for="rol">Rol</label>
+          <select id="rol" aria-required="true" class="input" formControlName="rol">
             @for (r of roles; track r) {
               <option [value]="r">{{ rolLabel[r] }}</option>
             }
@@ -88,9 +89,10 @@ import { AYUDA_PASSWORD, problemasPassword } from '../../../shared/password';
         </div>
         @if (!editando()) {
           <div>
-            <label class="label" for="password">Contraseña temporal</label>
+            <label class="label req" for="password">Contraseña temporal</label>
             <input
               id="password"
+              aria-required="true"
               class="input"
               type="text"
               formControlName="password"

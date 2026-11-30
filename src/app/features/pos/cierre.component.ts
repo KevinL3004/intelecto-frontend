@@ -63,9 +63,10 @@ import { ActaComponent } from '../turnos/acta.component';
           >
         </div>
         <p class="muted text-sm">El conteo ya quedó registrado y no se puede cambiar.</p>
-        <label class="label" for="obs">Observación (obligatoria)</label>
+        <label class="label req" for="obs">Observación</label>
         <textarea
           id="obs"
+          aria-required="true"
           class="input"
           rows="2"
           maxlength="250"

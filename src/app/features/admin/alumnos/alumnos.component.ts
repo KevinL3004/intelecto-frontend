@@ -58,8 +58,14 @@ const PARENTESCO: Record<string, string> = {
 
         <div class="grid gap-3 sm:grid-cols-4">
           <div>
-            <label class="label" for="en">Nombres</label>
-            <input id="en" class="input" maxlength="100" [(ngModel)]="ed.nombres" />
+            <label class="label req" for="en">Nombres</label>
+            <input
+              id="en"
+              aria-required="true"
+              class="input"
+              maxlength="100"
+              [(ngModel)]="ed.nombres"
+            />
           </div>
           <div>
             <label class="label" for="ea">Apellidos</label>

@@ -49,6 +49,12 @@
   .label {
     @apply mb-1 block text-xs font-medium text-zinc-500 dark:text-zinc-400;
   }
+  /* Campo obligatorio: asterisco rojo tras la etiqueta. El campo lleva además aria-required
+     para lectores de pantalla (el contenido de ::after no siempre se lee). */
+  .label.req::after {
+    content: ' *';
+    @apply font-semibold text-rose-600 dark:text-rose-400;
+  }
   .input {
     @apply w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 text-sm
            placeholder:text-zinc-400 focus:border-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500

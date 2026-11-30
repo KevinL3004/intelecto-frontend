@@ -51,16 +51,16 @@ interface ItemForm {
         <p class="font-medium">Nuevo traslado</p>
         <div class="grid gap-3 sm:grid-cols-3">
           <div>
-            <label class="label" for="origen">Origen</label>
-            <select id="origen" class="input" [(ngModel)]="origenId">
+            <label class="label req" for="origen">Origen</label>
+            <select id="origen" aria-required="true" class="input" [(ngModel)]="origenId">
               @for (c of colegios(); track c.id) {
                 <option [ngValue]="c.id">{{ c.nombre }}</option>
               }
             </select>
           </div>
           <div>
-            <label class="label" for="destino">Destino</label>
-            <select id="destino" class="input" [(ngModel)]="destinoId">
+            <label class="label req" for="destino">Destino</label>
+            <select id="destino" aria-required="true" class="input" [(ngModel)]="destinoId">
               @for (c of colegios(); track c.id) {
                 <option [ngValue]="c.id">{{ c.nombre }}</option>
               }
@@ -220,7 +220,8 @@ interface ItemForm {
           <input
             class="input"
             maxlength="200"
-            placeholder="Llegó menos de lo enviado: describa la incidencia (obligatorio)"
+            placeholder="Llegó menos de lo enviado: describa la incidencia *"
+            aria-required="true"
             [(ngModel)]="incidencia"
           />
         }

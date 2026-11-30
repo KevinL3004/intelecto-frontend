@@ -59,16 +59,16 @@ interface ItemForm {
         }
         <div class="grid gap-3 sm:grid-cols-3">
           <div>
-            <label class="label" for="prov">Proveedor</label>
-            <select id="prov" class="input" [(ngModel)]="proveedorId">
+            <label class="label req" for="prov">Proveedor</label>
+            <select id="prov" aria-required="true" class="input" [(ngModel)]="proveedorId">
               @for (p of proveedores(); track p.id) {
                 <option [ngValue]="p.id">{{ p.nombre }}</option>
               }
             </select>
           </div>
           <div>
-            <label class="label" for="dest">Colegio destino</label>
-            <select id="dest" class="input" [(ngModel)]="colegioId">
+            <label class="label req" for="dest">Colegio destino</label>
+            <select id="dest" aria-required="true" class="input" [(ngModel)]="colegioId">
               @for (c of colegios(); track c.id) {
                 <option [ngValue]="c.id">{{ c.nombre }}</option>
               }

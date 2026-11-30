@@ -32,8 +32,8 @@ import { AdminApi, Persona, PersonaForm } from '../../../core/admin/admin.api';
     @if (panel()) {
       <form class="card mb-4 grid gap-3 sm:grid-cols-3" [formGroup]="form" (ngSubmit)="guardar()">
         <div>
-          <label class="label" for="nombres">Nombres</label>
-          <input id="nombres" class="input" formControlName="nombres" />
+          <label class="label req" for="nombres">Nombres</label>
+          <input id="nombres" aria-required="true" class="input" formControlName="nombres" />
         </div>
         <div>
           <label class="label" for="apellidos">Apellidos</label>

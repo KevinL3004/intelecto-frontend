@@ -28,8 +28,8 @@ import { LogisticaApi, Proveedor } from '../../core/inventario/logistica.api';
     @if (panel()) {
       <form class="card mb-4 grid gap-3 sm:grid-cols-3" [formGroup]="form" (ngSubmit)="guardar()">
         <div class="sm:col-span-2">
-          <label class="label" for="nombre">Nombre</label>
-          <input id="nombre" class="input" formControlName="nombre" />
+          <label class="label req" for="nombre">Nombre</label>
+          <input id="nombre" aria-required="true" class="input" formControlName="nombre" />
         </div>
         <div>
           <label class="label" for="nit">NIT</label>

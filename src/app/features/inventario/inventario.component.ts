@@ -147,8 +147,15 @@ const TIPO_LABEL: Record<string, string> = {
             </p>
           </div>
           <div>
-            <label class="label" for="cont">Existencia contada</label>
-            <input id="cont" class="input text-right" type="number" min="0" [(ngModel)]="contado" />
+            <label class="label req" for="cont">Existencia contada</label>
+            <input
+              id="cont"
+              aria-required="true"
+              class="input text-right"
+              type="number"
+              min="0"
+              [(ngModel)]="contado"
+            />
             @if (diferencia() !== 0) {
               <p
                 class="mt-1 text-xs"
@@ -159,9 +166,10 @@ const TIPO_LABEL: Record<string, string> = {
             }
           </div>
           <div class="sm:col-span-2">
-            <label class="label" for="mtv">Motivo (obligatorio)</label>
+            <label class="label req" for="mtv">Motivo</label>
             <input
               id="mtv"
+              aria-required="true"
               class="input"
               maxlength="250"
               [(ngModel)]="motivo"

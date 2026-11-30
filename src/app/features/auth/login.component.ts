@@ -17,9 +17,10 @@ import { mensajeError } from '../../core/http/api-error';
           <h1 class="page-title">Iniciar sesión</h1>
         </div>
         <div>
-          <label class="label" for="u">Usuario</label>
+          <label class="label req" for="u">Usuario</label>
           <input
             id="u"
+            aria-required="true"
             class="input"
             formControlName="username"
             autocomplete="username"
@@ -27,9 +28,10 @@ import { mensajeError } from '../../core/http/api-error';
           />
         </div>
         <div>
-          <label class="label" for="p">Contraseña</label>
+          <label class="label req" for="p">Contraseña</label>
           <input
             id="p"
+            aria-required="true"
             class="input"
             type="password"
             formControlName="password"

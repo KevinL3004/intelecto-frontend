@@ -30,8 +30,8 @@ import { CatalogoApi, Libro } from '../../../core/catalogo/catalogo.api';
     @if (panel()) {
       <form class="card mb-4 grid gap-3 sm:grid-cols-3" [formGroup]="form" (ngSubmit)="guardar()">
         <div class="sm:col-span-3">
-          <label class="label" for="titulo">Título</label>
-          <input id="titulo" class="input" formControlName="titulo" />
+          <label class="label req" for="titulo">Título</label>
+          <input id="titulo" aria-required="true" class="input" formControlName="titulo" />
         </div>
         <div>
           <label class="label" for="isbn">ISBN (opcional)</label>

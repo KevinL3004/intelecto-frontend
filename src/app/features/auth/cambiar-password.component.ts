@@ -27,9 +27,10 @@ const iguales = (g: AbstractControl): ValidationErrors | null =>
           <p class="muted">{{ ayuda }}</p>
         </div>
         <div>
-          <label class="label" for="a">Contraseña actual</label>
+          <label class="label req" for="a">Contraseña actual</label>
           <input
             id="a"
+            aria-required="true"
             class="input"
             type="password"
             formControlName="actual"
@@ -37,9 +38,10 @@ const iguales = (g: AbstractControl): ValidationErrors | null =>
           />
         </div>
         <div>
-          <label class="label" for="n">Nueva contraseña</label>
+          <label class="label req" for="n">Nueva contraseña</label>
           <input
             id="n"
+            aria-required="true"
             class="input"
             type="password"
             formControlName="nueva"
@@ -50,9 +52,10 @@ const iguales = (g: AbstractControl): ValidationErrors | null =>
           }
         </div>
         <div>
-          <label class="label" for="c">Confirmar</label>
+          <label class="label req" for="c">Confirmar</label>
           <input
             id="c"
+            aria-required="true"
             class="input"
             type="password"
             formControlName="confirmar"

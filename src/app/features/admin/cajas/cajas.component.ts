@@ -46,11 +46,11 @@ const MONTO = /^\d{1,10}(\.\d{1,2})?$/;
     @if (panel()) {
       <form class="card mb-4 grid gap-3 sm:grid-cols-3" [formGroup]="form" (ngSubmit)="guardar()">
         <div>
-          <label class="label" for="colegio">Colegio</label>
+          <label class="label req" for="colegio">Colegio</label>
           @if (editando()) {
             <input id="colegio" class="input" [value]="editando()!.colegio.nombre" disabled />
           } @else {
-            <select id="colegio" class="input" formControlName="colegioId">
+            <select id="colegio" aria-required="true" class="input" formControlName="colegioId">
               @for (c of colegios(); track c.id) {
                 <option [ngValue]="c.id">{{ c.nombre }}</option>
               }
@@ -58,9 +58,10 @@ const MONTO = /^\d{1,10}(\.\d{1,2})?$/;
           }
         </div>
         <div>
-          <label class="label" for="numero">Número de caja</label>
+          <label class="label req" for="numero">Número de caja</label>
           <input
             id="numero"
+            aria-required="true"
             class="input"
             type="number"
             min="1"
@@ -69,9 +70,10 @@ const MONTO = /^\d{1,10}(\.\d{1,2})?$/;
           />
         </div>
         <div>
-          <label class="label" for="fondo">Fondo asignado (Q)</label>
+          <label class="label req" for="fondo">Fondo asignado (Q)</label>
           <input
             id="fondo"
+            aria-required="true"
             class="input text-right"
             inputmode="decimal"
             formControlName="fondoAsignado"
