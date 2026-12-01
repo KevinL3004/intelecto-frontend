@@ -24,13 +24,18 @@ export interface Barra {
         <li class="grid items-center gap-x-3" [style.grid-template-columns]="columnas()">
           <span class="truncate text-sm" [title]="b.etiqueta">{{ b.etiqueta }}</span>
           <span class="flex min-w-0 items-center gap-2" [title]="b.detalle ?? b.texto">
-            <span
-              class="block h-5 shrink-0 rounded-r"
-              [style.width.%]="ancho(b.valor)"
-              [style.min-width.px]="b.valor > 0 ? 2 : 0"
-              [style.background]="b.color ?? 'var(--viz-serie)'"
-            ></span>
-            <span class="whitespace-nowrap text-sm tabular-nums">{{ b.texto }}</span>
+            <!-- Pista de ancho igual en todas las filas: todas las barras comparten escala. -->
+            <span class="min-w-0 flex-1">
+              <span
+                class="block h-5 rounded-r"
+                [style.width.%]="ancho(b.valor)"
+                [style.min-width.px]="b.valor > 0 ? 2 : 0"
+                [style.background]="b.color ?? 'var(--viz-serie)'"
+              ></span>
+            </span>
+            <span class="w-[6.5rem] shrink-0 whitespace-nowrap text-sm tabular-nums">{{
+              b.texto
+            }}</span>
           </span>
           @if (b.detalle) {
             <span class="sr-only">{{ b.detalle }}</span>

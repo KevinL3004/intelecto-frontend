@@ -189,7 +189,7 @@ interface PagoForm {
             {{ turno()!.abiertoEn | date: 'HH:mm' }}
           </p>
         </div>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
           <button class="btn-secondary btn-sm" (click)="nuevaVenta()">Limpiar (F2)</button>
           <a class="btn-secondary btn-sm" routerLink="/pos/cierre">Cerrar turno</a>
         </div>
@@ -489,7 +489,7 @@ interface PagoForm {
                         <td class="text-xs">
                           @for (p of planDe(i, l.libroId); track $index) {
                             <span
-                              class="mb-0.5 mr-1 inline-block whitespace-nowrap"
+                              class="mb-0.5 mr-1 inline-block sm:whitespace-nowrap"
                               [class]="badge(p.estado)"
                             >
                               {{ p.cantidad }} · {{ textoEstado(p.estado)
@@ -500,7 +500,7 @@ interface PagoForm {
                             <span class="text-rose-600 dark:text-rose-400">{{ e }}</span>
                           }
                           @if (conExistencia(i, l.libroId)) {
-                            <label class="mt-0.5 flex items-center gap-1 whitespace-nowrap">
+                            <label class="mt-0.5 inline-flex items-center gap-1 whitespace-nowrap">
                               <input
                                 type="checkbox"
                                 [attr.aria-label]="'Se lleva ahora: ' + l.titulo"
@@ -720,9 +720,9 @@ interface PagoForm {
                 libros.
               </p>
             }
-            <div class="flex items-center justify-between" [hidden]="sinCobro()">
+            <div class="flex flex-wrap items-center justify-between gap-2" [hidden]="sinCobro()">
               <p class="font-medium">Cobro</p>
-              <div class="flex gap-1">
+              <div class="flex flex-wrap justify-end gap-1">
                 @for (m of metodos(); track m.id) {
                   <button
                     class="btn-ghost btn-sm"
@@ -834,7 +834,7 @@ interface PagoForm {
                 }
               </div>
             }
-            <div class="flex justify-between" [hidden]="sinCobro()">
+            <div class="flex flex-wrap justify-between gap-2" [hidden]="sinCobro()">
               <button class="btn-ghost btn-sm" (click)="agregarPago()">
                 + Otro método (pago mixto)
               </button>

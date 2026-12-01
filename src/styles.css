@@ -16,6 +16,11 @@
   :focus-visible {
     @apply outline-none ring-2 ring-accent-500 ring-offset-2 ring-offset-white dark:ring-offset-zinc-950;
   }
+  /* Un contenido ancho que no se puede partir (p. ej. una etiqueta de estado) no debe ensanchar
+     la columna de una cuadrícula ni desbordar la pantalla del celular: se ajusta dentro de ella. */
+  .grid > * {
+    min-width: 0;
+  }
 }
 
 @layer components {
@@ -88,6 +93,43 @@
   }
   .table tr:hover td {
     @apply bg-zinc-50 dark:bg-zinc-900/50;
+  }
+
+  /* Tablas apiladas (celular, < 640 px): cada fila es una tarjeta "Etiqueta: valor". Las
+     etiquetas (data-label) las copia etiquetarTablas() desde el encabezado de cada tabla.
+     En tablet/PC y al imprimir las tablas no cambian. */
+  @media screen and (max-width: 639px) {
+    .table thead {
+      @apply sr-only;
+    }
+    .table,
+    .table tbody,
+    .table tfoot,
+    .table tr,
+    .table td {
+      display: block;
+      width: 100%;
+    }
+    .table tr {
+      @apply border-b border-zinc-200 px-3 py-2 dark:border-zinc-800;
+    }
+    .table td {
+      @apply border-0 px-0 py-1 text-right;
+      display: flow-root;
+      overflow-wrap: anywhere;
+    }
+    .table td::before {
+      content: attr(data-label);
+      @apply float-left mr-3 max-w-[45%] text-left text-xs font-medium text-zinc-500 dark:text-zinc-400;
+      overflow-wrap: normal;
+    }
+    .table td[data-label='']::before,
+    .table td:not([data-label])::before {
+      content: none;
+    }
+    .table tr:hover td {
+      background: transparent;
+    }
   }
 
   .badge {

@@ -1,11 +1,14 @@
 import {
+  afterNextRender,
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
   signal,
   ChangeDetectionStrategy,
 } from '@angular/core';
+import { etiquetarTablas } from '../core/ui/tablas-moviles';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -169,7 +172,11 @@ export class ShellComponent {
     // Muestra la caja activa en la barra superior.
     if (this.auth.autenticado()) this.ventas.turnoActual().subscribe({ error: () => undefined });
     this.avisosSrv.iniciar();
-    inject(DestroyRef).onDestroy(() => this.avisosSrv.detener());
+    const destroy = inject(DestroyRef);
+    destroy.onDestroy(() => this.avisosSrv.detener());
+    // Tablas legibles en celular: cada celda recibe la etiqueta de su columna.
+    const host = inject(ElementRef<HTMLElement>).nativeElement;
+    afterNextRender(() => destroy.onDestroy(etiquetarTablas(host)));
     this.abrirGrupoActual();
     this.router.events
       .pipe(
