@@ -58,6 +58,14 @@ interface Bloque {
 /** Igual que el backend: solo dígitos (con ceros a la izquierda), hasta 12, no todo ceros. */
 const LICENCIA = /^(?=\d*[1-9])\d{1,12}$/;
 const K_AUTO_IMPRIMIR = 'svi.pos.autoImprimir';
+/** Minúsculas y sin tildes, para buscar "matematica" y encontrar "Matemática". */
+const norm = (t: string) =>
+  t
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
 /** La cotización anterior sigue vigente (no reemplazar el total mostrado). */
 const SIN_CAMBIO = Symbol('sin-cambio');
 const leerAutoImprimir = () => {
@@ -212,7 +220,7 @@ interface PagoForm {
                   [ngModel]="busquedaCliente()"
                   (ngModelChange)="buscarCliente($event)"
                 />
-                @if (resultadosCliente().length || busquedaCliente()) {
+                @if (!nuevoCliente() && (resultadosCliente().length || busquedaCliente())) {
                   <div
                     class="absolute z-10 mt-1 w-full rounded-lg border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950"
                   >
@@ -227,7 +235,7 @@ interface PagoForm {
                     }
                     <button
                       class="block w-full px-3 py-2 text-left text-sm text-accent-600 hover:bg-zinc-100 dark:text-accent-400 dark:hover:bg-zinc-800"
-                      (click)="nuevoCliente.set(true)"
+                      (click)="abrirNuevoCliente()"
                     >
                       + Registrar cliente nuevo
                     </button>
@@ -241,6 +249,7 @@ interface PagoForm {
               >
                 <input
                   class="input"
+                  id="ncNombres"
                   placeholder="Nombres *"
                   aria-required="true"
                   [(ngModel)]="nc.nombres"
@@ -519,29 +528,76 @@ interface PagoForm {
                         </td>
                       </tr>
                     }
-                    <tr>
-                      <td colspan="6">
-                        <select
-                          class="input"
-                          [id]="'lib' + b.clave"
-                          [class.input-error]="intento() && !b.lineas.length"
-                          aria-label="Agregar libro"
-                          (change)="
-                            agregar(i, +$any($event.target).value || null);
-                            $any($event.target).value = ''
-                          "
-                        >
-                          <option value="">+ Agregar libro…</option>
-                          @for (f of librosDisponibles(i); track f.libroId) {
-                            <option [value]="f.libroId">
-                              {{ f.titulo }} — Q{{ f.precio }} · {{ textoDisponible(f.libroId) }}
-                            </option>
-                          }
-                        </select>
-                      </td>
-                    </tr>
                   </tbody>
                 </table>
+              </div>
+              <!-- Buscador de libros (fuera de la tabla para que la lista no quede recortada) -->
+              <div class="relative px-4 pb-4">
+                <input
+                  class="input"
+                  [id]="'lib' + b.clave"
+                  [class.input-error]="intento() && !b.lineas.length"
+                  role="combobox"
+                  aria-label="Agregar libro"
+                  aria-autocomplete="list"
+                  autocomplete="off"
+                  [attr.aria-expanded]="libAbierto() === b.clave"
+                  [attr.aria-controls]="'libs' + b.clave"
+                  [attr.aria-activedescendant]="
+                    libAbierto() === b.clave && librosFiltrados(i).length
+                      ? 'libs' + b.clave + '-' + libActivo()
+                      : null
+                  "
+                  placeholder="+ Agregar libro: escriba título, ISBN o editorial…"
+                  [ngModel]="libAbierto() === b.clave ? libTexto() : ''"
+                  (ngModelChange)="buscarLibro(b.clave, $event)"
+                  (focus)="abrirLibros(b.clave)"
+                  (click)="abrirLibros(b.clave)"
+                  (keydown)="teclaLibro($event, i)"
+                  (blur)="cerrarLibros()"
+                />
+                @if (libAbierto() === b.clave) {
+                  <ul
+                    [id]="'libs' + b.clave"
+                    role="listbox"
+                    aria-label="Libros disponibles"
+                    class="absolute left-4 right-4 z-20 mt-1 max-h-72 overflow-auto rounded-lg border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-800 dark:bg-zinc-950"
+                  >
+                    @for (f of librosFiltrados(i); track f.libroId; let k = $index) {
+                      <li
+                        [id]="'libs' + b.clave + '-' + k"
+                        role="option"
+                        [attr.aria-selected]="k === libActivo()"
+                        class="flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm"
+                        [class.bg-zinc-100]="k === libActivo()"
+                        [class.dark:bg-zinc-800]="k === libActivo()"
+                        (mousedown)="$event.preventDefault(); elegirLibro(i, f.libroId)"
+                        (mouseenter)="libActivo.set(k)"
+                      >
+                        <span class="min-w-0">
+                          <span class="block truncate">{{ f.titulo }}</span>
+                          <span class="muted block truncate text-xs"
+                            >{{ f.editorial || 'Sin editorial'
+                            }}{{ f.isbn ? ' · ' + f.isbn : '' }}</span
+                          >
+                        </span>
+                        <span class="shrink-0 text-right">
+                          <span class="money block">Q{{ f.precio }}</span>
+                          <span
+                            class="block text-xs"
+                            [class.text-amber-600]="!hayDisponible(f.libroId)"
+                            [class.muted]="hayDisponible(f.libroId)"
+                            >{{ textoDisponible(f.libroId) }}</span
+                          >
+                        </span>
+                      </li>
+                    } @empty {
+                      <li class="muted px-3 py-2 text-sm">
+                        Ningún libro coincide con «{{ libTexto() }}»
+                      </li>
+                    }
+                  </ul>
+                }
               </div>
             </div>
           }
@@ -1074,6 +1130,24 @@ export class PosComponent implements OnInit, OnDestroy {
         this.agregarHijo(h[0]);
     });
   }
+  /** Abre el formulario de cliente nuevo con lo que se buscó (NIT o nombre) y cierra la lista. */
+  abrirNuevoCliente() {
+    const q = this.busquedaCliente().trim();
+    const esNit = /^(cf|\d{1,12}k?)$/i.test(q.replace(/[\s-]/g, ''));
+    this.nc = {
+      nombres: esNit ? '' : q,
+      apellidos: '',
+      nit: esNit ? q.replace(/[\s-]/g, '').toUpperCase() : 'CF',
+      telefono: '',
+      correo: '',
+      direccion: '',
+    };
+    clearTimeout(this.timerCliente);
+    this.busquedaCliente.set('');
+    this.resultadosCliente.set([]);
+    this.nuevoCliente.set(true);
+    setTimeout(() => document.getElementById('ncNombres')?.focus(), 50);
+  }
   registrarCliente() {
     this.admin
       .crearPersona({
@@ -1227,6 +1301,68 @@ export class PosComponent implements OnInit, OnDestroy {
       ),
     );
     if (combo) this.cotizar(true);
+  }
+  // ---------- buscador de libros ----------
+  /** Bloque (alumno) cuyo buscador está abierto. */
+  readonly libAbierto = signal<number | null>(null);
+  readonly libTexto = signal('');
+  readonly libActivo = signal(0);
+  private timerCerrar?: ReturnType<typeof setTimeout>;
+  /** Libros con precio que el alumno aún no lleva, filtrados por título, ISBN o editorial. */
+  librosFiltrados(i: number) {
+    const q = norm(this.libTexto());
+    const todos = this.librosDisponibles(i);
+    const r = q
+      ? todos.filter((f) =>
+          q
+            .split(' ')
+            .every((t) => norm(`${f.titulo} ${f.isbn ?? ''} ${f.editorial ?? ''}`).includes(t)),
+        )
+      : todos;
+    return r.slice(0, 50);
+  }
+  hayDisponible(libroId: number) {
+    return (this.disponibles().get(libroId) ?? 0) > 0;
+  }
+  abrirLibros(clave: number) {
+    clearTimeout(this.timerCerrar);
+    if (this.libAbierto() !== clave) {
+      this.libTexto.set('');
+      this.libActivo.set(0);
+    }
+    this.libAbierto.set(clave);
+  }
+  buscarLibro(clave: number, texto: string) {
+    this.libAbierto.set(clave);
+    this.libTexto.set(texto);
+    this.libActivo.set(0);
+  }
+  cerrarLibros() {
+    // Un instante: permite que el clic en la lista se procese antes de cerrarla.
+    this.timerCerrar = setTimeout(() => this.libAbierto.set(null), 150);
+  }
+  elegirLibro(i: number, libroId: number) {
+    this.agregar(i, libroId);
+    // Queda abierto y vacío para seguir agregando libros con el teclado.
+    this.libTexto.set('');
+    this.libActivo.set(0);
+  }
+  teclaLibro(e: KeyboardEvent, i: number) {
+    const lista = this.librosFiltrados(i);
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      this.libAbierto.set(this.bloques()[i].clave);
+      this.libActivo.set(Math.min(this.libActivo() + 1, Math.max(0, lista.length - 1)));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      this.libActivo.set(Math.max(this.libActivo() - 1, 0));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const f = lista[this.libActivo()];
+      if (f) this.elegirLibro(i, f.libroId);
+    } else if (e.key === 'Escape') {
+      this.libAbierto.set(null);
+    }
   }
   librosDisponibles(i: number) {
     const usados = new Set(this.bloques()[i]?.lineas.map((l) => l.libroId));
