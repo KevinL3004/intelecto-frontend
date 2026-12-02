@@ -43,6 +43,7 @@ CI (`.github/workflows/ci.yml`, Node 24): `npm ci --ignore-scripts`, `npm audit 
 - **Seguridad**: CSP estricta (sin scripts en línea; por eso `public/tema.js` y `inlineCritical` desactivado). Nunca `innerHTML` ni `bypassSecurityTrust*`. Sesión en `sessionStorage`. El token solo va a la URL de la API.
 - La política de contraseñas de `shared/password.ts` replica la del backend (manda el backend): si cambia allá, cámbiala aquí.
 - Responsivo: las tablas deben verse bien en móvil (`core/ui/tablas-moviles.ts`).
+- **Dependencias**: Dependabot solo propone versiones menores y parches (`.github/dependabot.yml`). Subir una versión mayor (TypeScript, Node, frameworks, ORM, Tailwind…) es una decisión de stack: se hace en su propio PR y se actualiza la sección Stack de este archivo.
 
 ## Mantener el contexto
 Cuando se tome una decisión de producto o arquitectura (nueva pantalla, regla de negocio, cambio de stack, versión fijada), actualiza este `CLAUDE.md` en el mismo commit que la implementa. Si afecta al backend, actualiza también su `CLAUDE.md`. Mantenlo corto: lo que se deduce del código no va aquí.
