@@ -15,7 +15,7 @@ Contexto compartido entre Claude en VS Code y el proyecto VENTAS INTELECTO en cl
 - `intelecto-backend`: API NestJS 12 + TypeORM + PostgreSQL 16, prefijo `/api/v1`; la BD vive en su carpeta `db/`.
 
 ## Stack
-Angular 22 standalone (sin SSR), Tailwind CSS 3 (`darkMode: 'class'`), TypeScript 6, Prettier. Node 22 (`.nvmrc`, mínimo 22.12).
+Angular 22 standalone (sin SSR), Tailwind CSS 3 (`darkMode: 'class'`), TypeScript 6, Prettier. Node 22 (`.nvmrc`; Angular 22.3 exige mínimo 22.22.3: en Cloudflare fija `NODE_VERSION` en las Build variables).
 Producción: Cloudflare Workers, solo estáticos (`wrangler.jsonc`, SPA con `not_found_handling`). `API_URL` va en **Build variables**.
 
 ## Comandos
