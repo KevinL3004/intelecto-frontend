@@ -118,8 +118,7 @@ const restar = (a: string, b: string) =>
           }
           @if (b.beca !== '0.00') {
             <div class="item">
-              <span>{{ textoBeca() }}</span
-              ><span class="monto">−Q{{ b.beca }}</span>
+              <span>{{ textoBeca() }}</span><span class="monto">−Q{{ b.beca }}</span>
             </div>
           }
         </section>

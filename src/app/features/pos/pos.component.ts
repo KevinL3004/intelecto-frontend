@@ -691,8 +691,9 @@ interface PagoForm {
             }
             @if (cot()?.beca; as bc) {
               <div class="flex justify-between text-emerald-600 dark:text-emerald-400">
-                <span>{{ textoBeca(bc) }}</span
-                ><span class="money">−Q{{ cot()!.descuentoBeca }}</span>
+                <span>{{ textoBeca(bc) }}</span><span class="money"
+                  >−Q{{ cot()!.descuentoBeca }}</span
+                >
               </div>
             }
             @if (cot()?.pagos; as p) {
