@@ -156,8 +156,9 @@ const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
             <p class="mb-1 mt-4 font-medium">Pendientes por estado</p>
             @for (p of dash.pendientes; track p.estado) {
               <div class="flex justify-between py-0.5 text-sm">
-                <span>{{ estado(p.estado) }}</span
-                ><span class="tabular-nums">{{ p.unidades }}</span>
+                <span>{{ estado(p.estado) }}</span><span class="tabular-nums">{{
+                  p.unidades
+                }}</span>
               </div>
             }
           }

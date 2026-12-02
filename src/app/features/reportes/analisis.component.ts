@@ -230,8 +230,9 @@ const NIVEL = {
             <p class="mb-1 mt-4 text-sm font-medium">Por estado</p>
             @for (e of a.pendientes.porEstado; track e.estado) {
               <div class="flex justify-between text-sm">
-                <span>{{ estado(e.estado) }}</span
-                ><span class="tabular-nums">{{ e.unidades }}</span>
+                <span>{{ estado(e.estado) }}</span><span class="tabular-nums">{{
+                  e.unidades
+                }}</span>
               </div>
             }
           }
