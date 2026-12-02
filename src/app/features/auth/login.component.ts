@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThemeService } from '../../core/theme/theme.service';
+import { InactividadService } from '../../core/auth/inactividad.service';
 import { mensajeError } from '../../core/http/api-error';
 
 @Component({
@@ -38,6 +39,9 @@ import { mensajeError } from '../../core/http/api-error';
             autocomplete="current-password"
           />
         </div>
+        @if (inactividad.aviso(); as aviso) {
+          <p class="text-sm text-amber-700 dark:text-amber-400" role="alert">{{ aviso }}</p>
+        }
         @if (error()) {
           <p class="field-error">{{ error() }}</p>
         }
@@ -55,6 +59,7 @@ export class LoginComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   readonly theme = inject(ThemeService);
+  readonly inactividad = inject(InactividadService);
   readonly cargando = signal(false);
   readonly error = signal('');
 

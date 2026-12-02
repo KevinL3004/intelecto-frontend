@@ -3,6 +3,8 @@ import { inject } from '@angular/core';
 import { catchError, switchMap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from './auth.service';
+import { InactividadService } from './inactividad.service';
+import { SEGUNDO_PLANO } from './segundo-plano';
 
 const conToken = (req: HttpRequest<unknown>, token: string | null) =>
   token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
@@ -17,6 +19,12 @@ const SIN_REINTENTO = ['/auth/login', '/auth/refresh', '/auth/logout'];
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   if (!req.url.startsWith(environment.apiUrl)) return next(req);
+  const inactividad = inject(InactividadService);
+  if (!req.context.get(SEGUNDO_PLANO)) inactividad.registrarContactoApi();
+  const expirada = () => {
+    if (auth.autenticado()) inactividad.avisarSesionExpirada();
+    auth.logout(false);
+  };
 
   const sinReintento = SIN_REINTENTO.some((p) => req.url.includes(p));
   const propia = req.headers.has('Authorization');
@@ -25,13 +33,13 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   return next(salida).pipe(
     catchError((err: HttpErrorResponse) => {
       if (err.status !== 401 || sinReintento || propia || !auth.refreshToken) {
-        if (err.status === 401 && !sinReintento && !propia) auth.logout(false);
+        if (err.status === 401 && !sinReintento && !propia) expirada();
         return throwError(() => err);
       }
       return auth.refresh().pipe(
         switchMap(() => next(conToken(req, auth.accessToken))),
         catchError((e) => {
-          auth.logout(false);
+          expirada();
           return throwError(() => e);
         }),
       );

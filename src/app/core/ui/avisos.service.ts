@@ -1,5 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { SEGUNDO_PLANO } from '../auth/segundo-plano';
 import { environment } from '../../../environments/environment';
 
 /** Contadores de trabajo pendiente (GET /avisos). El cajero solo recibe entregasPendientes. */
@@ -37,7 +38,9 @@ export class AvisosService {
     if (!forzar && Date.now() - this.ultimo < 10_000) return;
     this.ultimo = Date.now();
     this.http
-      .get<Avisos>(`${environment.apiUrl}/avisos`)
+      .get<Avisos>(`${environment.apiUrl}/avisos`, {
+        context: new HttpContext().set(SEGUNDO_PLANO, true),
+      })
       .subscribe({ next: (a) => this.avisos.set(a), error: () => undefined });
   }
 }
