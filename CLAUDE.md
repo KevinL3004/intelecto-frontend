@@ -25,6 +25,7 @@ npm start                    # http://localhost:4200 (API en http://localhost:30
 npm run lint                 # prettier --check
 npm run format
 npm run build
+node --test src/app/features/auth/recuperacion-flujo.spec.ts   # pruebas unitarias (runner de Node >= 22.18, sin dependencias; no hay `npm test`)
 npm run build:cloudflare     # escribe API_URL en environment.prod.ts y en la CSP de public/_headers
 ```
 CI (`.github/workflows/ci.yml`, Node 24): `npm ci --ignore-scripts`, `npm audit --audit-level=moderate`, lint y build. Deja todo en verde antes de abrir un PR.
@@ -35,6 +36,12 @@ CI (`.github/workflows/ci.yml`, Node 24): `npm ci --ignore-scripts`, `npm audit 
 - `src/app/layout/`: `shell.component.ts` y `menu.ts`.
 - `src/app/shared/`: componentes y utilidades reutilizables (gráficas, select de colegio, `password.ts`).
 - `src/styles.css`: clases base de UI. `public/_headers`: CSP.
+
+## Recuperación de contraseña
+- Rutas públicas `/recuperar-password` (pide el enlace; mensaje genérico idéntico exista o no la cuenta) y `/restablecer-password` (fija la nueva). API en `core/auth/recuperacion.api.ts` (`POST /auth/recuperar` → 202, `POST /auth/restablecer` → 204; 400 con `error: 'TOKEN_INVALIDO'` (enlace inválido) o `'PASSWORD_DEBIL'` (política; el token no se consume), 429 límite).
+- Enlace del correo: `/restablecer-password#token=...&tipo=recuperacion|bienvenida`. El token va solo en el fragmento (la query se ignora y se borra), se guarda solo en memoria y se borra de la URL al abrir. Recargar la página = "Enlace no válido".
+- Lógica sin Angular en `features/auth/recuperacion-flujo.ts` (con su `.spec.ts`; sin imports relativos para que Node la cargue). `iguales` vive en `shared/password.ts`. `public/_headers` pone `no-store` y `noindex` a `/restablecer-password`.
+- Spec: `docs/specs/recuperacion-password.md`.
 
 ## Reglas
 - **KISS** y estilo minimalista, botones outline. Modo claro/oscuro con `ThemeService` (claro → oscuro → sistema).
