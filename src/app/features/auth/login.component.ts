@@ -1,6 +1,6 @@
 import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThemeService } from '../../core/theme/theme.service';
 import { InactividadService } from '../../core/auth/inactividad.service';
@@ -8,7 +8,7 @@ import { mensajeError } from '../../core/http/api-error';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="flex min-h-screen items-center justify-center p-4">
@@ -48,6 +48,9 @@ import { mensajeError } from '../../core/http/api-error';
         <button class="btn-primary w-full" type="submit" [disabled]="form.invalid || cargando()">
           {{ cargando() ? 'Ingresando…' : 'Ingresar' }}
         </button>
+        <a class="btn-ghost btn-sm w-full" routerLink="/recuperar-password"
+          >¿Olvidó su contraseña?</a
+        >
         <button type="button" class="btn-ghost btn-sm w-full" (click)="theme.alternar()">
           Cambiar tema
         </button>

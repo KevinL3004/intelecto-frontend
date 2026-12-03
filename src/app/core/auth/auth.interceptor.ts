@@ -9,7 +9,13 @@ import { SEGUNDO_PLANO } from './segundo-plano';
 const conToken = (req: HttpRequest<unknown>, token: string | null) =>
   token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
 
-const SIN_REINTENTO = ['/auth/login', '/auth/refresh', '/auth/logout'];
+const SIN_REINTENTO = [
+  '/auth/login',
+  '/auth/refresh',
+  '/auth/logout',
+  '/auth/recuperar',
+  '/auth/restablecer',
+];
 
 /**
  * Agrega el access token SOLO a peticiones hacia nuestra API (nunca a otros dominios) y,

@@ -1,4 +1,4 @@
-import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+import type { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
 /**
  * Misma política que el backend (src/common/utils/password.ts). El backend es quien decide;
@@ -60,3 +60,7 @@ export const passwordSegura =
     const p = problemasPassword(String(c.value ?? ''), usuario?.());
     return p.length ? { password: p.join('; ') } : null;
   };
+
+/** Validador de grupo: los campos `nueva` y `confirmar` deben coincidir. */
+export const iguales = (g: AbstractControl): ValidationErrors | null =>
+  g.get('nueva')?.value === g.get('confirmar')?.value ? null : { distintas: true };

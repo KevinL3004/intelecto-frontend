@@ -1,19 +1,10 @@
 import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import {
-  AbstractControl,
-  FormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators,
-} from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { ToastService } from '../../core/ui/toast.service';
 import { mensajeError } from '../../core/http/api-error';
-import { AYUDA_PASSWORD, passwordSegura } from '../../shared/password';
-
-const iguales = (g: AbstractControl): ValidationErrors | null =>
-  g.get('nueva')?.value === g.get('confirmar')?.value ? null : { distintas: true };
+import { AYUDA_PASSWORD, iguales, passwordSegura } from '../../shared/password';
 
 @Component({
   selector: 'app-cambiar-password',
