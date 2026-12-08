@@ -12,12 +12,12 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { RecuperacionApi } from '../../core/auth/recuperacion.api';
 import { mensajeError } from '../../core/http/api-error';
-import { ThemeService } from '../../core/theme/theme.service';
+import { BotonTemaComponent } from '../../shared/boton-tema.component';
 import { MENSAJE_INESPERADO, MENSAJE_LIMITE, resultadoSolicitud } from './recuperacion-flujo';
 
 @Component({
   selector: 'app-recuperar-password',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, BotonTemaComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="flex min-h-screen items-center justify-center p-4">
@@ -35,12 +35,12 @@ import { MENSAJE_INESPERADO, MENSAJE_LIMITE, resultadoSolicitud } from './recupe
         </div>
       } @else {
         <form
-          class="card w-full max-w-sm space-y-4 p-6"
+          class="card relative w-full max-w-sm space-y-4 p-6"
           [formGroup]="form"
           [attr.aria-busy]="cargando()"
           (ngSubmit)="enviar()"
         >
-          <div>
+          <div class="pr-10">
             <p class="text-sm font-semibold tracking-wide">INTELECTO</p>
             <h1 class="page-title" tabindex="-1">Recuperar contraseña</h1>
             <p class="muted">
@@ -78,9 +78,7 @@ import { MENSAJE_INESPERADO, MENSAJE_LIMITE, resultadoSolicitud } from './recupe
             {{ cargando() ? 'Enviando…' : 'Enviar enlace' }}
           </button>
           <a class="btn-ghost btn-sm w-full" routerLink="/login">Volver a iniciar sesión</a>
-          <button type="button" class="btn-ghost btn-sm w-full" (click)="theme.alternar()">
-            Cambiar tema
-          </button>
+          <app-boton-tema />
         </form>
       }
     </div>
@@ -90,7 +88,6 @@ export class RecuperarPasswordComponent {
   private readonly api = inject(RecuperacionApi);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
-  readonly theme = inject(ThemeService);
   readonly cargando = signal(false);
   readonly error = signal('');
   /** Mensaje genérico de éxito; vacío mientras se muestra el formulario. */
