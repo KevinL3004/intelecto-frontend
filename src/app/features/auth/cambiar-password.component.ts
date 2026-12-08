@@ -4,11 +4,13 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { ToastService } from '../../core/ui/toast.service';
 import { mensajeError } from '../../core/http/api-error';
+import { BotonVerPasswordComponent } from '../../shared/boton-ver-password.component';
+import { tipoCampoPassword } from '../../shared/ver-password';
 import { AYUDA_PASSWORD, iguales, passwordSegura } from '../../shared/password';
 
 @Component({
   selector: 'app-cambiar-password',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, BotonVerPasswordComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="flex min-h-screen items-center justify-center p-4">
@@ -19,25 +21,35 @@ import { AYUDA_PASSWORD, iguales, passwordSegura } from '../../shared/password';
         </div>
         <div>
           <label class="label req" for="a">Contraseña actual</label>
-          <input
-            id="a"
-            aria-required="true"
-            class="input"
-            type="password"
-            formControlName="actual"
-            autocomplete="current-password"
-          />
+          <div class="relative">
+            <input
+              id="a"
+              aria-required="true"
+              class="input pr-10"
+              [type]="tipo(verActual())"
+              formControlName="actual"
+              autocomplete="current-password"
+              autocapitalize="none"
+              spellcheck="false"
+            />
+            <app-boton-ver-password controla="a" [(visible)]="verActual" />
+          </div>
         </div>
         <div>
           <label class="label req" for="n">Nueva contraseña</label>
-          <input
-            id="n"
-            aria-required="true"
-            class="input"
-            type="password"
-            formControlName="nueva"
-            autocomplete="new-password"
-          />
+          <div class="relative">
+            <input
+              id="n"
+              aria-required="true"
+              class="input pr-10"
+              [type]="tipo(ver())"
+              formControlName="nueva"
+              autocomplete="new-password"
+              autocapitalize="none"
+              spellcheck="false"
+            />
+            <app-boton-ver-password controla="n c" [(visible)]="ver" />
+          </div>
           @if (form.controls.nueva.errors?.['password'] && form.controls.nueva.dirty) {
             <p class="field-error">Falta: {{ form.controls.nueva.errors?.['password'] }}</p>
           }
@@ -48,9 +60,11 @@ import { AYUDA_PASSWORD, iguales, passwordSegura } from '../../shared/password';
             id="c"
             aria-required="true"
             class="input"
-            type="password"
+            [type]="tipo(ver())"
             formControlName="confirmar"
             autocomplete="new-password"
+            autocapitalize="none"
+            spellcheck="false"
           />
           @if (form.errors?.['distintas'] && form.get('confirmar')?.dirty) {
             <p class="field-error">Las contraseñas no coinciden</p>
@@ -74,6 +88,9 @@ export class CambiarPasswordComponent {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   readonly cargando = signal(false);
+  readonly ver = signal(false);
+  readonly verActual = signal(false);
+  readonly tipo = tipoCampoPassword;
   readonly error = signal('');
   readonly ayuda = AYUDA_PASSWORD;
 
@@ -89,6 +106,8 @@ export class CambiarPasswordComponent {
   guardar() {
     if (this.form.invalid) return;
     this.cargando.set(true);
+    this.ver.set(false);
+    this.verActual.set(false);
     const { actual, nueva } = this.form.getRawValue();
     this.auth.cambiarPassword(actual, nueva).subscribe({
       next: () => {

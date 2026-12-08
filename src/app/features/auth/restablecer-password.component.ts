@@ -13,7 +13,9 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { RecuperacionApi } from '../../core/auth/recuperacion.api';
 import { mensajeError } from '../../core/http/api-error';
-import { ThemeService } from '../../core/theme/theme.service';
+import { BotonTemaComponent } from '../../shared/boton-tema.component';
+import { BotonVerPasswordComponent } from '../../shared/boton-ver-password.component';
+import { tipoCampoPassword } from '../../shared/ver-password';
 import { AYUDA_PASSWORD, iguales, passwordSegura } from '../../shared/password';
 import {
   cerrarSesionLocal,
@@ -54,7 +56,7 @@ const TEXTOS: Record<
 
 @Component({
   selector: 'app-restablecer-password',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, BotonTemaComponent, BotonVerPasswordComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="flex min-h-screen items-center justify-center p-4">
@@ -86,12 +88,12 @@ const TEXTOS: Record<
         }
         @default {
           <form
-            class="card w-full max-w-sm space-y-4 p-6"
+            class="card relative w-full max-w-sm space-y-4 p-6"
             [formGroup]="form"
             [attr.aria-busy]="cargando()"
             (ngSubmit)="guardar()"
           >
-            <div>
+            <div class="pr-10">
               <p class="text-sm font-semibold tracking-wide">INTELECTO</p>
               <h1 class="page-title" tabindex="-1">{{ textos.titulo }}</h1>
               <p class="muted">{{ textos.ayuda }}</p>
@@ -99,18 +101,23 @@ const TEXTOS: Record<
             </div>
             <div>
               <label class="label req" for="nueva">Nueva contraseña</label>
-              <input
-                id="nueva"
-                class="input"
-                [class.input-error]="errorNueva()"
-                [type]="ver() ? 'text' : 'password'"
-                formControlName="nueva"
-                autocomplete="new-password"
-                aria-required="true"
-                [attr.aria-invalid]="errorNueva() ? 'true' : null"
-                [attr.aria-describedby]="errorNueva() ? 'pw-ayuda nueva-error' : 'pw-ayuda'"
-                [readonly]="cargando()"
-              />
+              <div class="relative">
+                <input
+                  id="nueva"
+                  class="input pr-10"
+                  [class.input-error]="errorNueva()"
+                  [type]="tipo(ver())"
+                  formControlName="nueva"
+                  autocomplete="new-password"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  aria-required="true"
+                  [attr.aria-invalid]="errorNueva() ? 'true' : null"
+                  [attr.aria-describedby]="errorNueva() ? 'pw-ayuda nueva-error' : 'pw-ayuda'"
+                  [readonly]="cargando()"
+                />
+                <app-boton-ver-password controla="nueva confirmar" [(visible)]="ver" />
+              </div>
               @if (errorNueva()) {
                 <p class="field-error" id="nueva-error">Falta: {{ errorNueva() }}</p>
               }
@@ -121,9 +128,11 @@ const TEXTOS: Record<
                 id="confirmar"
                 class="input"
                 [class.input-error]="distintas()"
-                [type]="ver() ? 'text' : 'password'"
+                [type]="tipo(ver())"
                 formControlName="confirmar"
                 autocomplete="new-password"
+                autocapitalize="none"
+                spellcheck="false"
                 aria-required="true"
                 [attr.aria-invalid]="distintas() ? 'true' : null"
                 [attr.aria-describedby]="distintas() ? 'confirmar-error' : null"
@@ -132,15 +141,6 @@ const TEXTOS: Record<
               @if (distintas()) {
                 <p class="field-error" id="confirmar-error">Las contraseñas no coinciden</p>
               }
-            </div>
-            <div class="flex items-center gap-2 py-1">
-              <input
-                id="ver"
-                type="checkbox"
-                [checked]="ver()"
-                (change)="ver.set($any($event.target).checked)"
-              />
-              <label for="ver" class="text-sm">Mostrar contraseñas</label>
             </div>
             <div aria-live="polite">
               @if (error()) {
@@ -154,9 +154,7 @@ const TEXTOS: Record<
             >
               {{ cargando() ? 'Guardando…' : textos.boton }}
             </button>
-            <button type="button" class="btn-ghost btn-sm w-full" (click)="theme.alternar()">
-              Cambiar tema
-            </button>
+            <app-boton-tema />
           </form>
         }
       }
@@ -169,7 +167,6 @@ export class RestablecerPasswordComponent {
   private readonly title = inject(Title);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
-  readonly theme = inject(ThemeService);
   readonly ayuda = AYUDA_PASSWORD;
 
   /** El token vive solo en memoria: nunca en storage, URL ni mensajes. */
@@ -180,6 +177,7 @@ export class RestablecerPasswordComponent {
   readonly cargando = signal(false);
   readonly error = signal('');
   readonly ver = signal(false);
+  readonly tipo = tipoCampoPassword;
 
   readonly form = inject(FormBuilder).nonNullable.group(
     {
@@ -214,6 +212,7 @@ export class RestablecerPasswordComponent {
   guardar() {
     if (this.form.invalid || this.cargando() || !this.token) return;
     this.cargando.set(true);
+    this.ver.set(false);
     this.error.set('');
     this.api.restablecer(this.token, this.form.controls.nueva.value).subscribe({
       next: () => {

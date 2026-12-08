@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { Tema } from '../auth/auth.models';
 import { AuthService } from '../auth/auth.service';
+import { siguienteClaroOscuro } from './tema-logica';
 
 const KEY = 'svi.tema';
 
@@ -10,6 +11,8 @@ const KEY = 'svi.tema';
 export class ThemeService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
+  /** Tema efectivo: true si finalmente se pinta oscuro (también en modo sistema). */
+  readonly oscuro = signal(false);
   readonly tema = signal<Tema>((localStorage.getItem(KEY) as Tema) || 'system');
 
   constructor() {
@@ -23,6 +26,11 @@ export class ThemeService {
   alternar() {
     const orden: Tema[] = ['light', 'dark', 'system'];
     this.set(orden[(orden.indexOf(this.tema()) + 1) % orden.length]);
+  }
+
+  /** Alterna entre claro y oscuro (guarda la preferencia explícita). */
+  alternarClaroOscuro() {
+    this.set(siguienteClaroOscuro(this.oscuro()));
   }
 
   set(t: Tema, guardarEnServidor = true) {
@@ -41,6 +49,7 @@ export class ThemeService {
     const t = this.tema();
     const dark =
       t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+    this.oscuro.set(dark);
     document.documentElement.classList.toggle('dark', dark);
   }
 }

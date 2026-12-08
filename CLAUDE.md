@@ -25,7 +25,7 @@ npm start                    # http://localhost:4200 (API en http://localhost:30
 npm run lint                 # prettier --check
 npm run format
 npm run build
-node --test src/app/features/auth/recuperacion-flujo.spec.ts   # pruebas unitarias (runner de Node >= 22.18, sin dependencias; no hay `npm test`)
+node --test src/app/features/auth/recuperacion-flujo.spec.ts src/app/core/theme/tema-logica.spec.ts src/app/shared/ver-password.spec.ts   # pruebas unitarias (runner de Node >= 22.18, sin dependencias; no hay `npm test`)
 npm run build:cloudflare     # escribe API_URL en environment.prod.ts y en la CSP de public/_headers
 ```
 CI (`.github/workflows/ci.yml`, Node 24): `npm ci --ignore-scripts`, `npm audit --audit-level=moderate`, lint y build. Deja todo en verde antes de abrir un PR.
@@ -42,6 +42,12 @@ CI (`.github/workflows/ci.yml`, Node 24): `npm ci --ignore-scripts`, `npm audit 
 - Enlace del correo: `/restablecer-password#token=...&tipo=recuperacion|bienvenida`. El token va solo en el fragmento (la query se ignora y se borra), se guarda solo en memoria y se borra de la URL al abrir. Recargar la página = "Enlace no válido".
 - Lógica sin Angular en `features/auth/recuperacion-flujo.ts` (con su `.spec.ts`; sin imports relativos para que Node la cargue). `iguales` vive en `shared/password.ts`. `public/_headers` pone `no-store` y `noindex` a `/restablecer-password`.
 - Spec: `docs/specs/recuperacion-password.md`.
+
+## Botón de tema en pantallas de auth
+- Login, recuperar y restablecer (formulario) usan `shared/boton-tema.component.ts` (`<app-boton-tema />`): solo icono, esquina superior derecha de una tarjeta `relative`, último hijo del form (el título lleva `pr-10`). Alterna claro/oscuro con `ThemeService.alternarClaroOscuro()` según la señal `oscuro` (tema efectivo). El shell sigue con `alternar()` de tres estados. Lógica pura en `core/theme/tema-logica.ts`. Spec: `docs/specs/icono-tema-auth.md`.
+
+## Ver/ocultar contraseña
+- `shared/boton-ver-password.component.ts` (`<app-boton-ver-password controla="id" [(visible)]="ver" />`): ojo de 32 px incrustado dentro del input, a la derecha y centrado (contenedor `relative` solo alrededor del input; el input lleva `pr-10`), tras el input en el DOM. `aria-label` fijo + `aria-pressed`; lógica pura en `shared/ver-password.ts`. Usado en login, restablecer (un ojo para nueva y confirmar) y cambiar-password (uno en actual y otro en nueva+confirmar). Se vuelve a ocultar al enviar. Spec: `docs/specs/ver-password.md`.
 
 ## Reglas
 - **KISS** y estilo minimalista, botones outline. Modo claro/oscuro con `ThemeService` (claro → oscuro → sistema).

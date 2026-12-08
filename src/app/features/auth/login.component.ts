@@ -4,16 +4,23 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThemeService } from '../../core/theme/theme.service';
 import { InactividadService } from '../../core/auth/inactividad.service';
+import { BotonTemaComponent } from '../../shared/boton-tema.component';
+import { BotonVerPasswordComponent } from '../../shared/boton-ver-password.component';
+import { tipoCampoPassword } from '../../shared/ver-password';
 import { mensajeError } from '../../core/http/api-error';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, BotonTemaComponent, BotonVerPasswordComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="flex min-h-screen items-center justify-center p-4">
-      <form class="card w-full max-w-sm space-y-4 p-6" [formGroup]="form" (ngSubmit)="entrar()">
-        <div>
+      <form
+        class="card relative w-full max-w-sm space-y-4 p-6"
+        [formGroup]="form"
+        (ngSubmit)="entrar()"
+      >
+        <div class="pr-10">
           <p class="text-sm font-semibold tracking-wide">INTELECTO</p>
           <h1 class="page-title">Iniciar sesión</h1>
         </div>
@@ -30,14 +37,19 @@ import { mensajeError } from '../../core/http/api-error';
         </div>
         <div>
           <label class="label req" for="p">Contraseña</label>
-          <input
-            id="p"
-            aria-required="true"
-            class="input"
-            type="password"
-            formControlName="password"
-            autocomplete="current-password"
-          />
+          <div class="relative">
+            <input
+              id="p"
+              aria-required="true"
+              class="input pr-10"
+              [type]="tipo(ver())"
+              formControlName="password"
+              autocomplete="current-password"
+              autocapitalize="none"
+              spellcheck="false"
+            />
+            <app-boton-ver-password controla="p" [(visible)]="ver" />
+          </div>
         </div>
         @if (inactividad.aviso(); as aviso) {
           <p class="text-sm text-amber-700 dark:text-amber-400" role="alert">{{ aviso }}</p>
@@ -51,9 +63,7 @@ import { mensajeError } from '../../core/http/api-error';
         <a class="btn-ghost btn-sm w-full" routerLink="/recuperar-password"
           >¿Olvidó su contraseña?</a
         >
-        <button type="button" class="btn-ghost btn-sm w-full" (click)="theme.alternar()">
-          Cambiar tema
-        </button>
+        <app-boton-tema />
       </form>
     </div>
   `,
@@ -64,6 +74,8 @@ export class LoginComponent {
   readonly theme = inject(ThemeService);
   readonly inactividad = inject(InactividadService);
   readonly cargando = signal(false);
+  readonly ver = signal(false);
+  readonly tipo = tipoCampoPassword;
   readonly error = signal('');
 
   readonly form = inject(FormBuilder).nonNullable.group({
@@ -74,6 +86,7 @@ export class LoginComponent {
   entrar() {
     if (this.form.invalid) return;
     this.cargando.set(true);
+    this.ver.set(false);
     this.error.set('');
     const { username, password } = this.form.getRawValue();
     this.auth.login(username.trim(), password).subscribe({
